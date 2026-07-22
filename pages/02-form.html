@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>信息填写 · 大学生求职方向探索</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="progress-bar">
+    <div data-progress></div>
+  </div>
+
+  <div class="form-page">
+    <div class="form-card">
+      <div class="form-header">
+        <h1>先认识一下你 👋</h1>
+        <p>3 个轻量字段，1 分钟搞定。所有信息仅本地保存。</p>
+      </div>
+
+      <form id="profile-form">
+        <!-- 专业 -->
+        <div class="form-group">
+          <label class="form-label" for="major">专业</label>
+          <div class="form-hint">本 Demo 限定为计算机类，演示场景固定</div>
+          <select id="major" class="form-control" disabled>
+            <option value="计算机类">计算机类</option>
+          </select>
+        </div>
+
+        <!-- 年级 -->
+        <div class="form-group">
+          <label class="form-label">年级</label>
+          <div class="form-hint">不同年级的行动建议会略有不同</div>
+          <div class="radio-group" data-radio-group="grade">
+            <div class="radio-card" data-value="大一">大一</div>
+            <div class="radio-card" data-value="大二">大二</div>
+          </div>
+        </div>
+
+        <!-- 偏好标签 -->
+        <div class="form-group">
+          <label class="form-label">
+            兴趣方向
+            <span style="color:var(--c-text-3); font-weight:400;">（可选，不知道可不选）</span>
+          </label>
+          <div class="form-hint">选得越多排序越准；不选也能用 AI 追问来缩小范围</div>
+          <div class="tag-group" id="preference-tags">
+            <!-- JS 动态生成 -->
+          </div>
+          <div class="selected-count" id="pref-count">已选 0 个 · 全部可选</div>
+        </div>
+
+        <div class="form-footer">
+          <a href="../index.html" class="btn btn-ghost">
+            <i data-lucide="arrow-left"></i>
+            返回
+          </a>
+          <button type="submit" class="btn btn-primary" id="submit-btn" disabled>
+            下一步：查看方向地图
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    // 渲染进度条
+    App.UI.renderProgress(1);
+
+    // 渲染偏好标签
+    const prefHost = document.getElementById("preference-tags");
+    AppData.preferences.forEach((p) => {
+      const chip = document.createElement("div");
+      chip.className = "tag-chip";
+      chip.dataset.value = p.id;
+      chip.innerHTML = `<i data-lucide="${p.icon}"></i><span>${p.label}</span>`;
+      chip.addEventListener("click", () => {
+        chip.classList.toggle("is-active");
+        updateCount();
+      });
+      prefHost.appendChild(chip);
+    });
+    lucide.createIcons();
+
+    const countEl = document.getElementById("pref-count");
+    const submitBtn = document.getElementById("submit-btn");
+
+    // 年级单选（事件委托，绑定到容器，更可靠）
+    document.querySelector('[data-radio-group="grade"]').addEventListener("click", (e) => {
+      const card = e.target.closest(".radio-card");
+      if (!card) return;
+      document.querySelectorAll('[data-radio-group="grade"] .radio-card').forEach((el) => el.classList.remove("is-active"));
+      card.classList.add("is-active");
+      validate();
+    });
+
+    function updateCount() {
+      const sel = document.querySelectorAll("#preference-tags .tag-chip.is-active");
+      const n = sel.length;
+      if (n === 0) {
+        countEl.textContent = "已选 0 个 · 全部可选，不选也能进入下一步";
+      } else if (n <= 4) {
+        countEl.textContent = `已选 ${n} 个 · 推荐 2-4 个最佳`;
+      } else {
+        countEl.textContent = `已选 ${n} 个 · 建议精简到 4 个以内`;
+      }
+      countEl.classList.toggle("is-ok", n >= 1 && n <= 4);
+      validate();
+    }
+    function validate() {
+      const gradeEl = document.querySelector('[data-radio-group="grade"] .radio-card.is-active');
+      // 只要求年级必填，偏好完全可选
+      submitBtn.disabled = !gradeEl;
+    }
+
+    // 初始校验
+    validate();
+
+    // 提交
+    document.getElementById("profile-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const gradeEl = document.querySelector('[data-radio-group="grade"] .radio-card.is-active');
+      if (!gradeEl) {
+        App.UI.toast("请选择年级", "info");
+        return;
+      }
+      const grade = gradeEl.dataset.value;
+      const prefs = Array.from(document.querySelectorAll("#preference-tags .tag-chip.is-active")).map(el => el.dataset.value);
+      App.Store.setMany({
+        major: "计算机类",
+        grade: grade,
+        preferences: prefs,
+        currentStep: 2
+      });
+      window.location.href = "03-map.html";
+    });
+  </script>
+</body>
+</html>

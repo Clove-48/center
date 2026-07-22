@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>方向对比 · 大学生求职方向探索</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="progress-bar">
+    <div data-progress></div>
+  </div>
+
+  <div class="container" style="padding-top: 32px; padding-bottom: 64px;">
+    <!-- 顶部导航 -->
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;">
+      <a href="13-favorites.html" class="back-btn" title="返回收藏清单">
+        <i data-lucide="arrow-left"></i>
+      </a>
+      <div style="flex: 1; min-width: 200px;">
+        <h1 style="font-size: 28px; margin-bottom: 4px;">
+          <i data-lucide="git-compare" style="width:24px;height:24px;color:var(--c-primary);vertical-align:-3px;"></i>
+          方向对比
+        </h1>
+        <p id="cmp-subtitle" style="color: var(--c-text-2); font-size: 14px;"></p>
+      </div>
+
+      <!-- 视图切换 -->
+      <div class="view-toggle" role="tablist" aria-label="对比视图切换">
+        <button class="view-toggle-btn is-active" data-view="horizontal" role="tab" aria-selected="true">
+          <i data-lucide="columns-2"></i>
+          横向
+        </button>
+        <button class="view-toggle-btn" data-view="vertical" role="tab" aria-selected="false">
+          <i data-lucide="rows-2"></i>
+          纵向
+        </button>
+      </div>
+    </div>
+
+    <!-- 对比容器 -->
+    <div id="compare-host"></div>
+
+    <!-- 错误状态 -->
+    <div class="empty-state" id="empty-state" hidden>
+      <div class="empty-icon">
+        <i data-lucide="alert-circle"></i>
+      </div>
+      <h3>未选择对比方向</h3>
+      <p>请到收藏清单勾选 2-3 个方向进行对比</p>
+      <a href="13-favorites.html" class="btn btn-primary">
+        <i data-lucide="star"></i>
+        去收藏清单选择
+      </a>
+    </div>
+
+    <!-- 底部操作 -->
+    <div id="footer-actions" style="margin-top: 32px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      <a href="13-favorites.html" class="btn btn-secondary">
+        <i data-lucide="arrow-left"></i>
+        返回收藏清单
+      </a>
+      <a href="03-map.html" class="btn btn-warm">
+        <i data-lucide="map"></i>
+        回到方向地图
+      </a>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    App.UI.renderProgress(3);
+
+    // 解析 URL 参数
+    const idsParam = App.Util.getQueryParam("ids") || "";
+    const ids = idsParam.split(",").map(s => s.trim()).filter(Boolean);
+    // 使用 getRankedDirections 拿到带 matchScore 的完整方向对象
+    const rankedMap = new Map(App.Util.getRankedDirections().map(d => [d.id, d]));
+    const directions = ids
+      .map(id => rankedMap.get(id))
+      .filter(Boolean);
+
+    const subtitleEl = document.getElementById("cmp-subtitle");
+    const host = document.getElementById("compare-host");
+    const emptyEl = document.getElementById("empty-state");
+    const footerEl = document.getElementById("footer-actions");
+
+    if (directions.length < 2) {
+      subtitleEl.textContent = "需要至少 2 个方向";
+      emptyEl.hidden = false;
+      footerEl.hidden = true;
+    } else {
+      subtitleEl.textContent = `共 ${directions.length} 个方向 · 最优值已高亮`;
+    }
+
+    // 方向插画
+    const illustrations = {
+      frontend: `<svg viewBox="0 0 48 48" fill="none"><rect x="6" y="8" width="36" height="26" rx="3" fill="#6366F1"/><rect x="6" y="8" width="36" height="6" rx="3" fill="#4F46E5"/><circle cx="10" cy="11" r="1" fill="#FBBF24"/><circle cx="14" cy="11" r="1" fill="#FBBF24"/><circle cx="18" cy="11" r="1" fill="#FBBF24"/><path d="M16 19l-4 3 4 3M32 19l4 3-4 3M27 17l-6 12" stroke="white" stroke-width="1.5" stroke-linecap="round"/><rect x="14" y="38" width="20" height="3" rx="1" fill="#6366F1"/><rect x="10" y="40" width="28" height="2" rx="1" fill="#6366F1"/></svg>`,
+      backend: `<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="6" width="32" height="10" rx="2" fill="#0EA5E9"/><rect x="8" y="6" width="32" height="3" rx="2" fill="#0284C7"/><circle cx="12" cy="11" r="1" fill="#10B981"/><rect x="8" y="20" width="32" height="10" rx="2" fill="#0EA5E9"/><rect x="8" y="20" width="32" height="3" rx="2" fill="#0284C7"/><circle cx="12" cy="25" r="1" fill="#10B981"/><rect x="8" y="34" width="32" height="10" rx="2" fill="#0EA5E9"/><rect x="8" y="34" width="32" height="3" rx="2" fill="#0284C7"/><circle cx="12" cy="39" r="1" fill="#10B981"/></svg>`,
+      algorithm: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="6" fill="#10B981"/><circle cx="24" cy="8" r="3" fill="#10B981" opacity="0.6"/><circle cx="24" cy="40" r="3" fill="#10B981" opacity="0.6"/><circle cx="8" cy="24" r="3" fill="#10B981" opacity="0.6"/><circle cx="40" cy="24" r="3" fill="#10B981" opacity="0.6"/><circle cx="13" cy="13" r="2.5" fill="#10B981" opacity="0.4"/><circle cx="35" cy="13" r="2.5" fill="#10B981" opacity="0.4"/><circle cx="13" cy="35" r="2.5" fill="#10B981" opacity="0.4"/><circle cx="35" cy="35" r="2.5" fill="#10B981" opacity="0.4"/><path d="M24 18L24 11M24 30L24 37M18 24L11 24M30 24L37 24" stroke="#10B981" stroke-width="1.5" opacity="0.5"/></svg>`,
+      data: `<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="28" width="6" height="14" rx="1" fill="#F59E0B"/><rect x="18" y="20" width="6" height="22" rx="1" fill="#F59E0B"/><rect x="28" y="12" width="6" height="30" rx="1" fill="#F59E0B"/><rect x="38" y="22" width="6" height="20" rx="1" fill="#F59E0B"/><path d="M6 6L42 6" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/></svg>`,
+      product: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 6C18 6 14 10 14 16c0 4 2 6 4 8l-2 8 6-4c1 0 1 0 2 0 6 0 10-4 10-10 0-6-4-12-10-12z" fill="#EC4899"/><circle cx="20" cy="14" r="1.5" fill="white"/><circle cx="28" cy="14" r="1.5" fill="white"/><path d="M20 20c2 2 6 2 8 0" stroke="white" stroke-width="1.5" stroke-linecap="round"/><circle cx="36" cy="36" r="6" fill="#F59E0B"/><path d="M33 36l2 2 4-4" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+      testing: `<svg viewBox="0 0 48 48" fill="none"><circle cx="20" cy="20" r="12" fill="none" stroke="#14B8A6" stroke-width="3"/><path d="M30 30L42 42" stroke="#14B8A6" stroke-width="3" stroke-linecap="round"/><path d="M14 18l4 4 8-8" stroke="#14B8A6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      devops: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="20" r="10" fill="#8B5CF6"/><path d="M14 32c0 4 4 6 10 6s10-2 10-6" fill="#8B5CF6" opacity="0.5"/><circle cx="20" cy="18" r="2" fill="white"/><circle cx="28" cy="18" r="2" fill="white"/><path d="M18 24c2 2 10 2 12 0" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+      design: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 6L28 18L40 20L31 28L34 40L24 34L14 40L17 28L8 20L20 18z" fill="#F43F5E"/></svg>`,
+      ai: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="22" r="10" fill="#A855F7"/><circle cx="14" cy="14" r="3" fill="#A855F7" opacity="0.5"/><circle cx="34" cy="14" r="3" fill="#A855F7" opacity="0.5"/><circle cx="12" cy="28" r="2.5" fill="#A855F7" opacity="0.5"/><circle cx="36" cy="28" r="2.5" fill="#A855F7" opacity="0.5"/><circle cx="24" cy="38" r="3" fill="#A855F7" opacity="0.5"/><path d="M18 20L18 24M30 20L30 24M20 26c1.5 1.5 6.5 1.5 8 0" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>`
+    };
+
+    // 解析薪资字符串 "12K-20K" -> { min: 12, max: 20, mid: 16 }
+    function parseSalary(range) {
+      const m = (range || "").match(/(\d+)\s*K?\s*[-~]\s*(\d+)\s*K?/i);
+      if (!m) return { min: 0, max: 0, mid: 0, raw: range || "—" };
+      const min = parseInt(m[1], 10);
+      const max = parseInt(m[2], 10);
+      return { min, max, mid: Math.round((min + max) / 2), raw: range };
+    }
+
+    // 计算每个方向的衍生指标
+    function enrich(d) {
+      const salaries = d.jobs.map(j => parseSalary(j.salaryRange));
+      const allMin = Math.min(...salaries.map(s => s.min));
+      const allMax = Math.max(...salaries.map(s => s.max));
+      const allMid = Math.round(salaries.reduce((s, x) => s + x.mid, 0) / salaries.length);
+      const allCompanies = new Set();
+      d.jobs.forEach(j => j.companies.forEach(c => allCompanies.add(c)));
+      const allSkills = [];
+      d.jobs.forEach(j => j.skills.forEach(s => allSkills.push(s.name)));
+      return {
+        ...d,
+        _salMin: allMin,
+        _salMax: allMax,
+        _salMid: allMid,
+        _salRange: `${allMin}K-${allMax}K`,
+        _companyCount: allCompanies.size,
+        _topCompanies: Array.from(allCompanies).slice(0, 6),
+        _skillCount: allSkills.length,
+        _topSkills: allSkills.slice(0, 5),
+        _jobCount: d.jobs.length
+      };
+    }
+
+    const items = directions.map(enrich);
+
+    // 找每行的最优值（用于高亮）
+    function findMaxIdx(key) {
+      return items.reduce((best, d, i) => d[key] > items[best][key] ? i : best, 0);
+    }
+    function findMinIdx(key) {
+      return items.reduce((best, d, i) => d[key] < items[best][key] ? i : best, 0);
+    }
+    const bestMatchIdx = findMaxIdx("matchScore");
+    const bestSalMaxIdx = findMaxIdx("_salMax");
+    const bestSalMidIdx = findMaxIdx("_salMid");
+    const mostJobsIdx = findMaxIdx("_jobCount");
+    const mostCompaniesIdx = findMaxIdx("_companyCount");
+    const mostSkillsIdx = findMaxIdx("_skillCount");
+
+    // 渲染卡片头（方向名 + 插画 + 匹配度 + 查看详情）
+    function cardHeadHTML(d) {
+      const matchClass = d.matchScore >= 75 ? "high" : d.matchScore >= 55 ? "mid" : "low";
+      const matchLabel = d.matchScore >= 75 ? "高度匹配" : d.matchScore >= 55 ? "较为匹配" : "可作备选";
+      return `
+        <div class="cmp-card-head" style="--card-color: ${d.color};">
+          <div class="cmp-card-illust" style="background: ${d.color}15; color: ${d.color};">
+            ${illustrations[d.illustration] || illustrations.frontend}
+          </div>
+          <div class="cmp-card-info">
+            <h3>${d.name}</h3>
+            <p>${d.tagline}</p>
+          </div>
+          <span class="match-badge ${matchClass}" style="position: static;">${d.matchScore}% ${matchLabel}</span>
+          <a href="06-direction-detail.html?id=${d.id}" class="btn btn-secondary btn-sm cmp-detail-btn">
+            <i data-lucide="external-link"></i>
+            详情
+          </a>
+        </div>
+      `;
+    }
+
+    // 通用单元格
+    function cell(content, isBest, optClass = "") {
+      return `<td class="cmp-cell${isBest ? " is-best" : ""}${optClass ? " " + optClass : ""}">${content}</td>`;
+    }
+
+    function valueCell(content, bestIdx, idx, formatter) {
+      const isBest = idx === bestIdx && items.length > 1;
+      const val = formatter ? formatter(content) : content;
+      return `<td class="cmp-cell${isBest ? " is-best" : ""}">
+        ${isBest ? '<span class="best-flag"><i data-lucide="crown"></i>最优</span>' : ""}
+        <div class="cmp-cell-content">${val}</div>
+      </td>`;
+    }
+
+    // ===== 横向对比 =====
+    function renderHorizontal() {
+      const heads = items.map(cardHeadHTML).join("");
+      const cols = items.length;
+
+      const rows = [
+        {
+          label: "匹配度",
+          icon: "target",
+          getCells: () => items.map((d, i) => {
+            const cls = d.matchScore >= 75 ? "high" : d.matchScore >= 55 ? "mid" : "low";
+            return valueCell(d.matchScore, bestMatchIdx, i, v => `<div class="cmp-match-mini ${cls}">${v}%</div>`);
+          })
+        },
+        {
+          label: "岗位数",
+          icon: "briefcase",
+          getCells: () => items.map((d, i) =>
+            valueCell(d._jobCount, mostJobsIdx, i, v => `<strong style="font-size:18px;">${v}</strong> 个`)
+          )
+        },
+        {
+          label: "薪资范围",
+          icon: "trending-up",
+          getCells: () => items.map((d, i) =>
+            valueCell(d._salRange, bestSalMaxIdx, i, v => `<strong style="color:#047857;">¥ ${v}</strong><div style="font-size:11px;color:var(--c-text-3);margin-top:2px;">中位数 ¥ ${d._salMid}K</div>`)
+          )
+        },
+        {
+          label: "代表企业",
+          icon: "building-2",
+          getCells: () => items.map((d, i) =>
+            valueCell(d._topCompanies, mostCompaniesIdx, i, list => `<div class="cmp-pills">${list.map(c => `<span class="company-pill">${c}</span>`).join("")}</div><div style="font-size:11px;color:var(--c-text-3);margin-top:4px;">等共 ${d._companyCount} 家</div>`)
+          )
+        },
+        {
+          label: "核心技能",
+          icon: "sparkles",
+          getCells: () => items.map((d, i) =>
+            valueCell(d._topSkills, mostSkillsIdx, i, list => `<div class="cmp-pills">${list.map(s => `<span class="skill-mini">${s}</span>`).join("")}</div><div style="font-size:11px;color:var(--c-text-3);margin-top:4px;">共 ${d._skillCount} 项</div>`)
+          )
+        },
+        {
+          label: "方向简介",
+          icon: "file-text",
+          getCells: () => items.map((d) => `<td class="cmp-cell"><div class="cmp-cell-content cmp-desc">${d.description}</div></td>`)
+        }
+      ];
+
+      host.innerHTML = `
+        <div class="cmp-h-scroll">
+          <table class="cmp-table cmp-horizontal">
+            <thead>
+              <tr>
+                <th class="cmp-corner"></th>
+                ${items.map(d => `<th class="cmp-col-head">${cardHeadHTML(d)}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => `
+                <tr>
+                  <th class="cmp-row-head">
+                    <i data-lucide="${r.icon}"></i>
+                    <span>${r.label}</span>
+                  </th>
+                  ${r.getCells().join("")}
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // ===== 纵向对比 =====
+    function renderVertical() {
+      const head = cardHeadHTML;
+      host.innerHTML = `
+        <div class="cmp-v-list">
+          ${items.map(d => {
+            const cls = d.matchScore >= 75 ? "high" : d.matchScore >= 55 ? "mid" : "low";
+            return `
+              <div class="cmp-v-card" style="--card-color: ${d.color};">
+                ${head(d)}
+                <div class="cmp-v-body">
+                  <div class="cmp-v-row">
+                    <div class="cmp-v-label"><i data-lucide="target"></i>匹配度</div>
+                    <div class="cmp-v-val">
+                      <span class="cmp-match-mini ${cls}">${d.matchScore}%</span>
+                      <span style="color:var(--c-text-3); font-size:12px;">${cls === "high" ? "高度匹配" : cls === "mid" ? "较为匹配" : "可作备选"}</span>
+                    </div>
+                  </div>
+                  <div class="cmp-v-row">
+                    <div class="cmp-v-label"><i data-lucide="briefcase"></i>岗位数</div>
+                    <div class="cmp-v-val"><strong style="font-size:18px;">${d._jobCount}</strong> 个典型岗位</div>
+                  </div>
+                  <div class="cmp-v-row">
+                    <div class="cmp-v-label"><i data-lucide="trending-up"></i>薪资范围</div>
+                    <div class="cmp-v-val">
+                      <strong style="color:#047857; font-size:15px;">¥ ${d._salRange}</strong>
+                      <span style="color:var(--c-text-3); font-size:12px;">中位数 ¥ ${d._salMid}K</span>
+                    </div>
+                  </div>
+                  <div class="cmp-v-row">
+                    <div class="cmp-v-label"><i data-lucide="building-2"></i>代表企业</div>
+                    <div class="cmp-v-val">
+                      <div class="cmp-pills">${d._topCompanies.map(c => `<span class="company-pill">${c}</span>`).join("")}</div>
+                      <div style="font-size:11px; color:var(--c-text-3); margin-top:4px;">等共 ${d._companyCount} 家</div>
+                    </div>
+                  </div>
+                  <div class="cmp-v-row">
+                    <div class="cmp-v-label"><i data-lucide="sparkles"></i>核心技能</div>
+                    <div class="cmp-v-val">
+                      <div class="cmp-pills">${d._topSkills.map(s => `<span class="skill-mini">${s}</span>`).join("")}</div>
+                      <div style="font-size:11px; color:var(--c-text-3); margin-top:4px;">共 ${d._skillCount} 项</div>
+                    </div>
+                  </div>
+                  <div class="cmp-v-row">
+                    <div class="cmp-v-label"><i data-lucide="file-text"></i>方向简介</div>
+                    <div class="cmp-v-val cmp-desc">${d.description}</div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    // 视图切换
+    function setView(view) {
+      document.querySelectorAll(".view-toggle-btn").forEach(btn => {
+        const active = btn.dataset.view === view;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-selected", active);
+      });
+      if (view === "horizontal") renderHorizontal();
+      else renderVertical();
+      lucide.createIcons();
+    }
+
+    document.querySelectorAll(".view-toggle-btn").forEach(btn => {
+      btn.addEventListener("click", () => setView(btn.dataset.view));
+    });
+
+    if (directions.length >= 2) setView("horizontal");
+    lucide.createIcons();
+  </script>
+</body>
+</html>

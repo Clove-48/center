@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>行动建议 · 大学生求职方向探索</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="progress-bar">
+    <div data-progress></div>
+  </div>
+
+  <div class="ai-entry">
+    <div class="ai-entry-card">
+      <div class="ai-icon-big" style="background: var(--grad-warm);">
+        <i data-lucide="list-checks"></i>
+      </div>
+      <h2>接下来看<span class="text-grad">本学期可执行</span>的行动</h2>
+      <p>基于你的差距清单，我们整理了一学期内可以落地的行动项：选课、自学、项目、比赛。</p>
+
+      <div style="display:flex; gap: 24px; justify-content: center; margin: 32px 0; color: var(--c-text-2); font-size: 13px;">
+        <div style="display:flex; align-items:center; gap: 6px;">
+          <i data-lucide="check-circle-2" style="width:16px; height:16px; color: var(--c-success);"></i>
+          已按"本学期可执行"筛选
+        </div>
+        <div style="display:flex; align-items:center; gap: 6px;">
+          <i data-lucide="bookmark" style="width:16px; height:16px; color: var(--c-primary);"></i>
+          可勾选标记完成
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; justify-content: center;">
+        <a href="08-gap.html" class="btn btn-secondary btn-lg">
+          <i data-lucide="arrow-left"></i>
+          返回调整
+        </a>
+        <a href="10-action.html" class="btn btn-primary btn-lg">
+          查看行动清单
+          <i data-lucide="arrow-right"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    App.UI.renderProgress(4);
+    lucide.createIcons();
+  </script>
+</body>
+</html>

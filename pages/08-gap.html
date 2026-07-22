@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>差距清单 · 大学生求职方向探索</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="progress-bar">
+    <div data-progress></div>
+  </div>
+
+  <div class="container" style="padding-top: 32px; padding-bottom: 48px;">
+    <div class="page-header">
+      <h1>你的<span class="text-grad">差距清单</span> 📊</h1>
+      <p>对每个技能，告诉我们你已经具备还是欠缺。欠缺项会自动映射到校内课程/项目/比赛。</p>
+    </div>
+
+    <!-- 进度概览 -->
+    <div class="gap-progress-card">
+      <div class="gap-progress-head">
+        <div class="gap-progress-title">已具备技能进度</div>
+        <div class="gap-progress-num">
+          <span id="have-num">0</span><span class="total"> / <span id="total-num">0</span></span>
+        </div>
+      </div>
+      <div class="gap-progress-bar">
+        <div class="gap-progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <div style="margin-top: 8px; font-size: 12px; color: var(--c-text-3);">完成勾选后，底部会显示行动建议入口</div>
+    </div>
+
+    <!-- 技能矩阵 -->
+    <div class="skills-matrix" id="skills-matrix">
+      <!-- 动态生成 -->
+    </div>
+
+    <div style="display:flex; gap:12px; justify-content: center; margin-top: 32px;">
+      <a href="07-confirm.html" class="btn btn-secondary">
+        <i data-lucide="arrow-left"></i>
+        返回
+      </a>
+      <a href="09-action-entry.html" class="btn btn-primary" id="next-btn">
+        查看本学期可执行行动
+        <i data-lucide="arrow-right"></i>
+      </a>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    App.UI.renderProgress(4);
+
+    // 收集确认方向下所有岗位的所有技能
+    const dirId = App.Store.get("confirmedDirection");
+    const dir = App.Util.getDirection(dirId);
+    const skills = [];
+    dir.jobs.forEach(job => {
+      job.skills.forEach(s => {
+        skills.push({ ...s, jobTitle: job.title });
+      });
+    });
+    // 去重（按 id）
+    const uniq = [];
+    const seen = new Set();
+    skills.forEach(s => { if (!seen.has(s.id)) { seen.add(s.id); uniq.push(s); } });
+    const totalSkills = uniq.length;
+    document.getElementById("total-num").textContent = totalSkills;
+
+    // 渲染
+    const matrix = document.getElementById("skills-matrix");
+    const skillChecks = App.Store.get("skillChecks") || {};
+
+    uniq.forEach((s, i) => {
+      const item = document.createElement("div");
+      item.className = "skill-matrix-item";
+      item.dataset.skillId = s.id;
+      const cur = skillChecks[s.id] || null;
+
+      const campusHTML = s.campusEquivalents.map(eq => {
+        const isNow = eq.semester === "本学期可执行";
+        return `<span class="campus-tag ${isNow ? 'is-semester' : 'is-next'}">
+          <i data-lucide="${isNow ? 'zap' : 'clock'}"></i>${eq.name}
+        </span>`;
+      }).join("");
+
+      item.innerHTML = `
+        <div class="skill-matrix-content">
+          <div class="skill-matrix-name">
+            <span class="skill-num" style="background: var(--c-text-2);">${i + 1}</span>
+            ${s.name}
+            <span class="tag">${s.jobTitle}</span>
+          </div>
+          <div class="skill-matrix-translation">🌱 ${s.campusTranslation}</div>
+          <div class="campus-mapping ${cur === 'lack' ? 'is-show' : ''}" id="mapping-${s.id}">
+            <div class="campus-mapping-label">
+              <i data-lucide="school"></i> 校内等效项 · 点击"欠缺"展开
+            </div>
+            <div class="campus-mapping-list">${campusHTML}</div>
+          </div>
+        </div>
+        <div class="skill-status-group">
+          <button class="status-btn ${cur === 'have' ? 'is-have' : ''}" data-status="have">
+            <i data-lucide="check"></i>具备
+          </button>
+          <button class="status-btn ${cur === 'lack' ? 'is-lack' : ''}" data-status="lack">
+            <i data-lucide="x"></i>欠缺
+          </button>
+        </div>
+      `;
+      matrix.appendChild(item);
+
+      // 绑定按钮
+      item.querySelectorAll(".status-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const status = btn.dataset.status;
+          const current = App.Store.get("skillChecks") || {};
+          const newVal = current[s.id] === status ? null : status;
+          current[s.id] = newVal;
+          App.Store.set("skillChecks", current);
+
+          // 更新 UI
+          item.querySelectorAll(".status-btn").forEach(b => b.classList.remove("is-have", "is-lack"));
+          if (newVal === "have") btn.classList.add("is-have");
+          if (newVal === "lack") {
+            btn.classList.add("is-lack");
+            item.querySelector(`#mapping-${s.id}`).classList.add("is-show");
+          } else {
+            item.querySelector(`#mapping-${s.id}`).classList.remove("is-show");
+          }
+          updateProgress();
+        });
+      });
+    });
+
+    function updateProgress() {
+      const checks = App.Store.get("skillChecks") || {};
+      const haveCount = uniq.filter(s => checks[s.id] === "have").length;
+      document.getElementById("have-num").textContent = haveCount;
+      const pct = totalSkills > 0 ? Math.round((haveCount / totalSkills) * 100) : 0;
+      document.getElementById("progress-fill").style.width = pct + "%";
+    }
+    updateProgress();
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>

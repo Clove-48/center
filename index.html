@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>方向探索 · 大学生求职方向地图</title>
+  <meta name="description" content="用最少的输入，换最清晰的方向地图和可执行的差距清单。" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <!-- 顶部进度条（启动页标识为 1/5）-->
+  <div class="progress-bar">
+    <div data-progress></div>
+  </div>
+
+  <!-- Hero 区域 -->
+  <section class="hero">
+    <div class="hero-eyebrow">
+      <span class="dot"></span>
+      <span>内部演示 Demo · Mock 数据</span>
+    </div>
+    <h1 class="hero-title">
+      用最少的输入，<br/>
+      换<span class="text-grad">最清晰的方向地图</span>
+    </h1>
+    <p class="hero-sub">
+      告别长量表和零散 JD。<br/>
+      输入专业 + 年级 + 1-2 个偏好，3 分钟内拿到属于你的方向地图与行动清单。
+    </p>
+    <div class="hero-cta">
+      <a href="pages/02-form.html" class="btn btn-primary btn-lg">
+        开始探索
+        <i data-lucide="arrow-right"></i>
+      </a>
+      <a href="#how" class="btn btn-ghost btn-lg">了解玩法</a>
+    </div>
+
+    <!-- 数据痛点卡片 -->
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-num text-grad">78%</div>
+        <div class="stat-label">大一/大二学生自评行业认知不足</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num text-grad">52%</div>
+        <div class="stat-label">自评岗位信息获取困难</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num text-grad">36.2%</div>
+        <div class="stat-label">未获 Offer 学生将"太迷茫"列为首要归因</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 三大差异化亮点 -->
+  <section class="page container" id="how">
+    <p class="section-title">三个核心差异化</p>
+    <h2 class="section-h">不止"测评"，而是<span class="text-grad">可执行的方向地图</span></h2>
+    <p class="section-desc">
+      我们不是替代测评工具，而是补足"测评→行动"中最缺的翻译层和连续路径。
+    </p>
+
+    <div class="feature-row">
+      <div class="feature-card">
+        <div class="feature-icon"><i data-lucide="map"></i></div>
+        <div class="feature-title">方向地图</div>
+        <div class="feature-desc">借权威分类骨架，把"专业→方向"从抽象报告变成可视化卡片，9 个方向一目了然。</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i data-lucide="git-compare"></i></div>
+        <div class="feature-title">差距清单</div>
+        <div class="feature-desc">把"岗位所需技能 vs 已具备/欠缺"映射到具体课程/项目/比赛，不再说"建议提升"。</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><i data-lucide="languages"></i></div>
+        <div class="feature-title">翻译层</div>
+        <div class="feature-desc">JD 中的"掌握 Python 数据分析"翻译为"选修《XX 课程》+ 完成 Kaggle 入门项目"。</div>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top: 48px;">
+      <a href="pages/02-form.html" class="btn btn-primary btn-lg">
+        开始 3 分钟探索
+        <i data-lucide="sparkles"></i>
+      </a>
+    </div>
+  </section>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    // 启动页：进度条第 1 段激活
+    App.UI.renderProgress(1);
+  </script>
+</body>
+</html>

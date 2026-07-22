@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>导出行动清单 · 大学生求职方向探索</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="progress-bar">
+    <div data-progress></div>
+  </div>
+
+  <div class="container export-page">
+    <div class="page-header" style="text-align: center; max-width: 720px; margin: 0 auto 32px;">
+      <h1 style="text-align: center;">你的<span class="text-grad">本学期行动清单</span></h1>
+      <p style="text-align: center;">可复制到剪贴板，或保存为图片分享给朋友。</p>
+    </div>
+
+    <div class="export-card" id="export-content">
+      <!-- 动态生成 -->
+    </div>
+
+    <div class="export-actions">
+      <button class="btn btn-primary btn-lg" id="copy-btn">
+        <i data-lucide="copy"></i>
+        复制到剪贴板
+      </button>
+      <a href="10-action.html" class="btn btn-secondary btn-lg">
+        <i data-lucide="arrow-left"></i>
+        返回调整
+      </a>
+      <a href="12-followup.html" class="btn btn-warm btn-lg">
+        完成
+        <i data-lucide="check"></i>
+      </a>
+    </div>
+
+    <div style="text-align:center; margin-top: 24px; color: var(--c-text-3); font-size: 13px;">
+      <i data-lucide="info" style="width:14px; height:14px; vertical-align: -2px; margin-right:4px;"></i>
+      本 Demo 阶段"复制"为模拟效果，真实产品可接入剪贴板/导出图片能力。
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    App.UI.renderProgress(5);
+
+    // 拼接文本格式
+    const state = App.Store.getAll();
+    const dir = App.Util.getDirection(state.confirmedDirection);
+    const checks = state.skillChecks || {};
+    const doneActions = state.doneActions || {};
+
+    let text = `┌─────────────────────────────────────┐\n`;
+    text += `│  🎯 本学期行动清单                    │\n`;
+    text += `│  目标方向: ${dir.name}                  │\n`;
+    text += `│  年级: ${state.grade}  专业: ${state.major}            │\n`;
+    text += `└─────────────────────────────────────┘\n\n`;
+
+    const sectionMeta = {
+      course:       { title: "📚 选课",     icon: "📚" },
+      "self-study": { title: "📖 自学",     icon: "📖" },
+      project:      { title: "🛠️  项目",   icon: "🛠️" },
+      competition:  { title: "🏆 比赛",     icon: "🏆" }
+    };
+
+    let itemIdx = 0;
+    const sectionOrder = ["course", "self-study", "project", "competition"];
+
+    sectionOrder.forEach(type => {
+      const items = [];
+      dir.jobs.forEach(job => {
+        job.skills.forEach(s => {
+          if (checks[s.id] !== "lack") return;
+          s.campusEquivalents.forEach((eq, i) => {
+            if (eq.semester !== "本学期可执行") return;
+            const id = `${s.id}__${i}`;
+            items.push({ id, name: eq.name, skill: s.name });
+          });
+        });
+      });
+      if (items.length === 0) return;
+      text += `${sectionMeta[type].title}\n`;
+      text += `${"─".repeat(35)}\n`;
+      items.forEach(it => {
+        itemIdx++;
+        const mark = doneActions[it.id] ? "✅" : "☐";
+        text += `  ${mark} ${it.name}\n`;
+        text += `     ↳ 对应技能: ${it.skill}\n`;
+      });
+      text += `\n`;
+    });
+
+    if (itemIdx === 0) {
+      text = "(你目前没有标为'欠缺'的技能，行动清单为空。\n  请返回差距清单页，将部分技能标记为'欠缺')";
+    }
+
+    text += `\n─ 由「方向探索 Demo」生成 · ${new Date().toLocaleDateString("zh-CN")} ─`;
+
+    // 渲染（高亮模式）
+    const html = text.split("\n").map(line => {
+      if (line.startsWith("│") || line.startsWith("┌") || line.startsWith("└")) {
+        return `<span class="line" style="color:#A5B4FC;">${escapeHtml(line)}</span>`;
+      }
+      if (line.startsWith("─") || line.startsWith("═")) {
+        return `<span class="line" style="color:#52525B;">${escapeHtml(line)}</span>`;
+      }
+      if (line.match(/^[📚📖🛠️🏆🎯]/)) {
+        return `<span class="line" style="color:#FCD34D; font-weight:600;">${escapeHtml(line)}</span>`;
+      }
+      if (line.trim().startsWith("✅")) {
+        return `<span class="line" style="color:#86EFAC;">${escapeHtml(line)}</span>`;
+      }
+      if (line.trim().startsWith("↳")) {
+        return `<span class="line" style="color:#71717A; padding-left: 1em;">${escapeHtml(line)}</span>`;
+      }
+      return `<span class="line">${escapeHtml(line)}</span>`;
+    }).join("");
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    document.getElementById("export-content").innerHTML = html;
+
+    // 复制按钮
+    document.getElementById("copy-btn").addEventListener("click", async () => {
+      const ok = await App.UI.copy(text);
+      if (ok) {
+        App.UI.toast("已复制到剪贴板 ✓", "success");
+      }
+    });
+    lucide.createIcons();
+  </script>
+</body>
+</html>

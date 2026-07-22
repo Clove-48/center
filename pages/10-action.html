@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>行动建议 · 大学生求职方向探索</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="progress-bar">
+    <div data-progress></div>
+  </div>
+
+  <div class="container" style="padding-top: 32px; padding-bottom: 48px;">
+    <div class="page-header">
+      <h1>本学期可执行的<span class="text-grad">行动清单</span> ✅</h1>
+      <p>勾选已完成项，导出后即可分享给朋友或贴在墙上。</p>
+    </div>
+
+    <div id="action-sections">
+      <!-- 动态生成 4 个分组 -->
+    </div>
+
+    <div style="display:flex; gap:12px; justify-content: center; margin-top: 40px;">
+      <a href="08-gap.html" class="btn btn-secondary">
+        <i data-lucide="arrow-left"></i>
+        返回调整技能
+      </a>
+      <a href="11-export.html" class="btn btn-primary">
+        导出行动清单
+        <i data-lucide="download"></i>
+      </a>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    App.UI.renderProgress(5);
+
+    const dirId = App.Store.get("confirmedDirection");
+    const dir = App.Util.getDirection(dirId);
+    const checks = App.Store.get("skillChecks") || {};
+    const doneActions = App.Store.get("doneActions") || {};
+
+    // 收集"欠缺"的技能的行动项
+    const allActions = { course: [], "self-study": [], project: [], competition: [] };
+    const sectionMeta = {
+      course:       { title: "选课",     icon: "graduation-cap", cls: "course" },
+      "self-study": { title: "自学",     icon: "book-open",      cls: "self-study" },
+      project:      { title: "做项目",   icon: "hammer",         cls: "project" },
+      competition:  { title: "打比赛",   icon: "trophy",         cls: "competition" }
+    };
+
+    dir.jobs.forEach(job => {
+      job.skills.forEach(s => {
+        if (checks[s.id] !== "lack") return;
+        s.campusEquivalents.forEach((eq, i) => {
+          if (eq.semester !== "本学期可执行") return;
+          const id = `${s.id}__${i}`;
+          allActions[eq.type].push({
+            id,
+            name: eq.name,
+            skill: s.name,
+            job: job.title,
+            isNow: true
+          });
+        });
+      });
+    });
+
+    // 如果全部都"已具备"或没勾选，提示
+    const totalLack = Object.values(allActions).reduce((sum, arr) => sum + arr.length, 0);
+    const host = document.getElementById("action-sections");
+
+    if (totalLack === 0) {
+      host.innerHTML = `
+        <div class="card" style="padding: 48px; text-align: center;">
+          <i data-lucide="party-popper" style="width:48px;height:48px;color:var(--c-accent);margin:0 auto 16px;display:block;"></i>
+          <h3 style="margin-bottom: 8px;">太棒了！你目前没有标"欠缺"的技能</h3>
+          <p style="color:var(--c-text-2);">你可以在差距清单页将部分技能标记为"欠缺"，这里会自动推荐对应行动。</p>
+        </div>
+      `;
+      lucide.createIcons();
+    } else {
+      // 按分组渲染
+      Object.entries(allActions).forEach(([type, items]) => {
+        if (items.length === 0) return;
+        const meta = sectionMeta[type];
+        const section = document.createElement("div");
+        section.className = "action-section";
+        section.innerHTML = `
+          <div class="action-section-head">
+            <div class="action-section-icon ${meta.cls}">
+              <i data-lucide="${meta.icon}"></i>
+            </div>
+            <div class="action-section-title">${meta.title}</div>
+            <span class="action-section-count">${items.length} 项</span>
+          </div>
+          <div class="action-list">
+            ${items.map(a => `
+              <div class="action-item ${doneActions[a.id] ? 'is-checked' : ''}" data-action-id="${a.id}">
+                <div class="action-item-icon">
+                  <i data-lucide="${meta.icon}"></i>
+                </div>
+                <div class="action-item-content">
+                  <div class="action-item-name">${a.name}</div>
+                  <div class="action-item-meta">
+                    <span class="semester-tag now">本学期可执行</span>
+                    <span>对应技能 · ${a.skill}</span>
+                    <span style="color:var(--c-text-3);">· ${a.job}</span>
+                  </div>
+                </div>
+                <button class="action-item-check" title="标记完成">
+                  <i data-lucide="${doneActions[a.id] ? 'check' : 'circle'}"></i>
+                </button>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        host.appendChild(section);
+      });
+      lucide.createIcons();
+
+      // 绑定勾选
+      document.querySelectorAll(".action-item").forEach(item => {
+        const id = item.dataset.actionId;
+        item.querySelector(".action-item-check").addEventListener("click", (e) => {
+          e.preventDefault();
+          const done = App.Store.get("doneActions") || {};
+          done[id] = !done[id];
+          App.Store.set("doneActions", done);
+          item.classList.toggle("is-checked", done[id]);
+          item.querySelector(".action-item-check i").setAttribute("data-lucide", done[id] ? "check" : "circle");
+          lucide.createIcons();
+        });
+      });
+    }
+  </script>
+</body>
+</html>

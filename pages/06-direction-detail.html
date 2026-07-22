@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>方向详情 · 大学生求职方向探索</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="progress-bar">
+    <div data-progress></div>
+  </div>
+
+  <!-- 顶部标题 -->
+  <div class="detail-header">
+    <div class="container detail-header-inner">
+      <a href="03-map.html" class="back-btn" title="返回方向地图">
+        <i data-lucide="arrow-left"></i>
+      </a>
+      <div class="detail-title-block">
+        <h1 id="dir-name">方向详情</h1>
+        <p id="dir-tagline"></p>
+      </div>
+      <button class="fav-btn" id="fav-btn" title="收藏方向">
+        <i data-lucide="star"></i>
+        <span id="fav-text">收藏</span>
+      </button>
+      <a href="13-favorites.html" class="detail-quick-actions" id="fav-list-link" title="查看我的收藏清单">
+        <i data-lucide="list"></i>
+        <span>收藏清单</span>
+        <span class="fav-count-pill" id="fav-list-count" hidden>0</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 岗位列表 -->
+  <div class="container jobs-section" id="jobs-section">
+    <!-- 动态生成 -->
+  </div>
+
+  <div class="container" style="padding-bottom: 48px; display: flex; gap: 12px; justify-content: center;">
+    <a href="03-map.html" class="btn btn-secondary">
+      <i data-lucide="map"></i>
+      返回方向地图
+    </a>
+    <a href="07-confirm.html" class="btn btn-primary" id="confirm-btn">
+      确认这是我的目标方向
+      <i data-lucide="check"></i>
+    </a>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    App.UI.renderProgress(3);
+
+    const id = App.Util.getQueryParam("id");
+    const dir = App.Util.getDirection(id);
+    if (!dir) {
+      document.body.innerHTML = '<div style="text-align:center; padding: 80px;">方向不存在。<a href="03-map.html">返回方向地图</a></div>';
+    } else {
+      document.title = `${dir.name} · 大学生求职方向探索`;
+      document.getElementById("dir-name").textContent = dir.name;
+      document.getElementById("dir-tagline").textContent = dir.tagline;
+
+      // 收藏按钮状态
+      const state = App.Store.getAll();
+      const favs = state.favoriteDirections || [];
+      const favBtn = document.getElementById("fav-btn");
+      const favText = document.getElementById("fav-text");
+      function renderFav() {
+        const isFav = (App.Store.get("favoriteDirections") || []).includes(dir.id);
+        favBtn.classList.toggle("is-active", isFav);
+        favText.textContent = isFav ? "已收藏" : "收藏";
+        // 不再操作 <i> 元素（lucide 会把 <i> 替换为 <svg>，querySelector 会返回 null）
+        // 改用 class 切换来表达状态，CSS 已处理 .is-active 样式
+      }
+      favBtn.addEventListener("click", () => {
+        const list = App.Store.get("favoriteDirections") || [];
+        const idx = list.indexOf(dir.id);
+        if (idx >= 0) {
+          list.splice(idx, 1);
+          App.UI.toast("已取消收藏", "info");
+        } else {
+          if (list.length >= 3) {
+            App.UI.toast("最多收藏 3 个方向，请先取消其他", "info");
+            return;
+          }
+          list.push(dir.id);
+          App.UI.toast("已收藏到目标方向", "success");
+        }
+        App.Store.set("favoriteDirections", list);
+        renderFav();
+        // 同步徽章
+        const listCountEl = document.getElementById("fav-list-count");
+        if (list.length > 0) {
+          listCountEl.textContent = list.length;
+          listCountEl.hidden = false;
+        } else {
+          listCountEl.hidden = true;
+        }
+        lucide.createIcons();
+      });
+      renderFav();
+
+      // 收藏清单徽章（首次渲染）
+      const listCountEl = document.getElementById("fav-list-count");
+      const curFavs = App.Store.get("favoriteDirections") || [];
+      if (curFavs.length > 0) {
+        listCountEl.textContent = curFavs.length;
+        listCountEl.hidden = false;
+      }
+
+      // 渲染岗位
+      const section = document.getElementById("jobs-section");
+      section.innerHTML = `
+        <div style="margin-bottom: 24px; padding: 16px 20px; background: var(--c-primary-softer); border-radius: 14px; border-left: 3px solid var(--c-primary);">
+          <div style="font-size: 13px; color: var(--c-primary); font-weight: 600; margin-bottom: 4px;">📖 方向简介</div>
+          <div style="font-size: 14px; color: var(--c-text-2); line-height: 1.6;">${dir.description}</div>
+        </div>
+      `;
+      dir.jobs.forEach((job, jIdx) => {
+        const jobCard = document.createElement("div");
+        jobCard.className = "job-card";
+        jobCard.innerHTML = `
+          <div class="job-head">
+            <div class="job-title-block">
+              <h3>${job.title}</h3>
+              <div class="job-meta">
+                <span class="job-meta-item"><i data-lucide="bar-chart-3" style="width:14px;height:14px;"></i>${job.level}</span>
+                <span class="job-meta-item"><i data-lucide="users" style="width:14px;height:14px;"></i>${job.companies.length} 家代表企业</span>
+              </div>
+            </div>
+            <div class="job-salary">¥ ${job.salaryRange}</div>
+          </div>
+          <div class="job-companies">
+            <div class="job-companies-label">代表企业</div>
+            <div class="company-pills">
+              ${job.companies.map(c => `<span class="company-pill">${c}</span>`).join("")}
+            </div>
+          </div>
+          <div class="skills-list">
+            <div style="font-size: 12px; color: var(--c-text-3); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 4px;">核心技能 · 含 JD 翻译</div>
+            ${job.skills.map((s, sIdx) => `
+              <div class="skill-row">
+                <div class="skill-row-header">
+                  <span class="skill-num">${sIdx + 1}</span>
+                  <span class="skill-name">${s.name}</span>
+                </div>
+                <div class="skill-jd-pair">
+                  <div class="skill-jd-original">${s.jdOriginal}</div>
+                  <div class="skill-jd-translation">${s.campusTranslation}</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        section.appendChild(jobCard);
+      });
+      lucide.createIcons();
+    }
+  </script>
+</body>
+</html>

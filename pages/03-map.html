@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>方向地图 · 大学生求职方向探索</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="progress-bar">
+    <div data-progress></div>
+  </div>
+
+  <div class="container" style="padding-top: 32px;">
+    <!-- 页面标题 + 用户画像摘要 -->
+    <div class="page-header">
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <h1 style="margin: 0;">为你定制的<span class="text-grad">方向地图</span> 🗺️</h1>
+        <button class="info-pill" id="info-btn" title="查看匹配度计算规则">
+          <i data-lucide="help-circle"></i>
+          <span>匹配度如何算？</span>
+        </button>
+      </div>
+      <p style="margin-top: 8px;">基于你的偏好与 AI 回答，从 9 个方向中按匹配度排序。点击任一方向卡查看详情。</p>
+    </div>
+
+    <div class="page-actions">
+      <div class="filter-summary" id="profile-summary">
+        <!-- 动态生成 -->
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap: wrap;">
+        <a href="13-favorites.html" class="btn btn-ghost btn-sm" id="fav-entry" title="查看收藏的方向，可对比">
+          <i data-lucide="star"></i>
+          我的收藏
+          <span id="fav-count" class="fav-count-pill" hidden>0</span>
+        </a>
+        <a href="04-ai-entry.html" class="btn btn-warm btn-sm">
+          <i data-lucide="sparkles"></i>
+          用 AI 追问缩小范围
+        </a>
+        <a href="02-form.html" class="btn btn-ghost btn-sm">
+          <i data-lucide="refresh-cw"></i>
+          调整偏好
+        </a>
+      </div>
+    </div>
+
+    <!-- 方向卡片网格 -->
+    <div class="direction-grid" id="direction-grid">
+      <!-- 动态生成 -->
+    </div>
+
+    <!-- 底部提示 -->
+    <div style="text-align:center; margin-top: 48px; color: var(--c-text-3); font-size: 13px;">
+      <i data-lucide="info" style="width:14px; height:14px; vertical-align: -2px; margin-right:4px;"></i>
+      匹配度仅作参考，最终选择请结合方向详情页与个人兴趣。
+    </div>
+  </div>
+
+  <!-- 匹配度计算规则弹窗 -->
+  <div class="modal-mask" id="info-modal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="modal-close" aria-label="关闭">
+        <i data-lucide="x"></i>
+      </button>
+      <h3 style="font-size: 20px; margin-bottom: 4px;">📐 匹配度计算规则</h3>
+      <p style="font-size: 13px; color: var(--c-text-2); margin-bottom: 16px;">每个方向匹配度 0~100 分，组成 = 基础分 + 偏好加分 + AI 回答加分。</p>
+
+      <div class="formula-row">
+        <span class="formula-label">基础分</span>
+        <span class="formula-val">+ 50</span>
+        <span class="formula-desc">所有方向起点相同</span>
+      </div>
+      <div class="formula-row">
+        <span class="formula-label">偏好标签</span>
+        <span class="formula-val">+ 15 / 个</span>
+        <span class="formula-desc">每个选中偏好若匹配方向 tags</span>
+      </div>
+      <div class="formula-row">
+        <span class="formula-label">AI 回答</span>
+        <span class="formula-val">+ 0 ~ 60</span>
+        <span class="formula-desc">3 题回答对每个方向的加权（最高 +20 / 题）</span>
+      </div>
+      <div class="formula-row total">
+        <span class="formula-label">最终</span>
+        <span class="formula-val">0 ~ 100</span>
+        <span class="formula-desc">结果按分数降序排列</span>
+      </div>
+
+      <div style="margin-top: 16px; padding: 12px 14px; background: var(--c-bg-subtle); border-radius: 12px; font-size: 12.5px; color: var(--c-text-2); line-height: 1.6;">
+        <strong style="color: var(--c-text-1);">📌 示例：</strong>
+        你选了"AI"偏好（+15） + 回答 Q1"代码"（AI 方向 +15） + 回答 Q2"薪资"（AI 方向 +20）<br/>
+        → AI 工程师匹配度 = 50 + 15 + 15 + 20 = <strong style="color: var(--c-primary);">100</strong>（上限截断）<br/>
+        <br/>
+        <strong style="color: var(--c-text-1);">💡 没选偏好怎么办？</strong><br/>
+        基础分仍为 50，主要靠 AI 追问的 3 题回答来排序。
+      </div>
+
+      <div style="margin-top: 16px; text-align: center; font-size: 12px; color: var(--c-text-3);">
+        算法详见 <code style="background:var(--c-bg-subtle); padding: 1px 6px; border-radius:4px;">js/main.js</code> 的 <code style="background:var(--c-bg-subtle); padding: 1px 6px; border-radius:4px;">calculateMatchScore()</code>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    App.UI.renderProgress(3);
+
+    // 用户画像摘要
+    const state = App.Store.getAll();
+    const summary = document.getElementById("profile-summary");
+    const prefLabels = (state.preferences || [])
+      .map(id => (AppData.preferences.find(p => p.id === id) || {}).label)
+      .filter(Boolean);
+    summary.innerHTML = `
+      <i data-lucide="user"></i>
+      <span>${state.grade || "未设置"}</span>
+      ${prefLabels.slice(0, 3).map(l => `<span class="tag">${l}</span>`).join("")}
+      ${prefLabels.length > 3 ? `<span class="tag">+${prefLabels.length - 3}</span>` : ""}
+    `;
+    lucide.createIcons();
+
+    // 渲染方向卡片
+    const ranked = App.Util.getRankedDirections();
+    const grid = document.getElementById("direction-grid");
+
+    // 方向插画 SVG（简化版 unDraw 风格）
+    const illustrations = {
+      frontend: `<svg viewBox="0 0 48 48" fill="none"><rect x="6" y="8" width="36" height="26" rx="3" fill="#6366F1"/><rect x="6" y="8" width="36" height="6" rx="3" fill="#4F46E5"/><circle cx="10" cy="11" r="1" fill="#FBBF24"/><circle cx="14" cy="11" r="1" fill="#FBBF24"/><circle cx="18" cy="11" r="1" fill="#FBBF24"/><path d="M16 19l-4 3 4 3M32 19l4 3-4 3M27 17l-6 12" stroke="white" stroke-width="1.5" stroke-linecap="round"/><rect x="14" y="38" width="20" height="3" rx="1" fill="#6366F1"/><rect x="10" y="40" width="28" height="2" rx="1" fill="#6366F1"/></svg>`,
+      backend: `<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="6" width="32" height="10" rx="2" fill="#0EA5E9"/><rect x="8" y="6" width="32" height="3" rx="2" fill="#0284C7"/><circle cx="12" cy="11" r="1" fill="#10B981"/><rect x="8" y="20" width="32" height="10" rx="2" fill="#0EA5E9"/><rect x="8" y="20" width="32" height="3" rx="2" fill="#0284C7"/><circle cx="12" cy="25" r="1" fill="#10B981"/><rect x="8" y="34" width="32" height="10" rx="2" fill="#0EA5E9"/><rect x="8" y="34" width="32" height="3" rx="2" fill="#0284C7"/><circle cx="12" cy="39" r="1" fill="#10B981"/></svg>`,
+      algorithm: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="6" fill="#10B981"/><circle cx="24" cy="8" r="3" fill="#10B981" opacity="0.6"/><circle cx="24" cy="40" r="3" fill="#10B981" opacity="0.6"/><circle cx="8" cy="24" r="3" fill="#10B981" opacity="0.6"/><circle cx="40" cy="24" r="3" fill="#10B981" opacity="0.6"/><circle cx="13" cy="13" r="2.5" fill="#10B981" opacity="0.4"/><circle cx="35" cy="13" r="2.5" fill="#10B981" opacity="0.4"/><circle cx="13" cy="35" r="2.5" fill="#10B981" opacity="0.4"/><circle cx="35" cy="35" r="2.5" fill="#10B981" opacity="0.4"/><path d="M24 18L24 11M24 30L24 37M18 24L11 24M30 24L37 24" stroke="#10B981" stroke-width="1.5" opacity="0.5"/></svg>`,
+      data: `<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="28" width="6" height="14" rx="1" fill="#F59E0B"/><rect x="18" y="20" width="6" height="22" rx="1" fill="#F59E0B"/><rect x="28" y="12" width="6" height="30" rx="1" fill="#F59E0B"/><rect x="38" y="22" width="6" height="20" rx="1" fill="#F59E0B"/><path d="M6 6L42 6" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/></svg>`,
+      product: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 6C18 6 14 10 14 16c0 4 2 6 4 8l-2 8 6-4c1 0 1 0 2 0 6 0 10-4 10-10 0-6-4-12-10-12z" fill="#EC4899"/><circle cx="20" cy="14" r="1.5" fill="white"/><circle cx="28" cy="14" r="1.5" fill="white"/><path d="M20 20c2 2 6 2 8 0" stroke="white" stroke-width="1.5" stroke-linecap="round"/><circle cx="36" cy="36" r="6" fill="#F59E0B"/><path d="M33 36l2 2 4-4" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+      testing: `<svg viewBox="0 0 48 48" fill="none"><circle cx="20" cy="20" r="12" fill="none" stroke="#14B8A6" stroke-width="3"/><path d="M30 30L42 42" stroke="#14B8A6" stroke-width="3" stroke-linecap="round"/><path d="M14 18l4 4 8-8" stroke="#14B8A6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      devops: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="20" r="10" fill="#8B5CF6"/><path d="M14 32c0 4 4 6 10 6s10-2 10-6" fill="#8B5CF6" opacity="0.5"/><circle cx="20" cy="18" r="2" fill="white"/><circle cx="28" cy="18" r="2" fill="white"/><path d="M18 24c2 2 10 2 12 0" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+      design: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 6L28 18L40 20L31 28L34 40L24 34L14 40L17 28L8 20L20 18z" fill="#F43F5E"/></svg>`,
+      ai: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="22" r="10" fill="#A855F7"/><circle cx="14" cy="14" r="3" fill="#A855F7" opacity="0.5"/><circle cx="34" cy="14" r="3" fill="#A855F7" opacity="0.5"/><circle cx="12" cy="28" r="2.5" fill="#A855F7" opacity="0.5"/><circle cx="36" cy="28" r="2.5" fill="#A855F7" opacity="0.5"/><circle cx="24" cy="38" r="3" fill="#A855F7" opacity="0.5"/><path d="M18 20L18 24M30 20L30 24M20 26c1.5 1.5 6.5 1.5 8 0" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>`
+    };
+
+    ranked.forEach((d, i) => {
+      const card = document.createElement("a");
+      card.href = `06-direction-detail.html?id=${d.id}`;
+      card.className = "direction-card card-hover";
+      card.style.setProperty("--card-color", d.color);
+      card.style.setProperty("--card-tint", d.color + "20");
+      const matchClass = d.matchScore >= 75 ? "high" : d.matchScore >= 55 ? "mid" : "low";
+      const matchLabel = d.matchScore >= 75 ? "高度匹配" : d.matchScore >= 55 ? "较为匹配" : "可作备选";
+      card.innerHTML = `
+        <span class="match-badge ${matchClass}">${d.matchScore}% ${matchLabel}</span>
+        <div class="direction-illust" style="color:${d.color}">${illustrations[d.illustration] || illustrations.frontend}</div>
+        <h3 class="direction-name">${d.name}</h3>
+        <p class="direction-tagline">${d.tagline}</p>
+        <div class="direction-meta">
+          <span class="meta-item"><i data-lucide="briefcase"></i>${d.jobs.length} 个典型岗位</span>
+          <span class="meta-item"><i data-lucide="trending-up"></i>推荐 #${i + 1}</span>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+    lucide.createIcons();
+
+    // 保存排序结果到 store，便于后续页面使用
+    App.Store.set("rankedDirections", ranked.map(d => d.id));
+
+    // 弹窗逻辑
+    const infoModal = document.getElementById("info-modal");
+    document.getElementById("info-btn").addEventListener("click", () => {
+      infoModal.hidden = false;
+      requestAnimationFrame(() => infoModal.classList.add("is-visible"));
+      lucide.createIcons();
+    });
+    function closeModal() {
+      infoModal.classList.remove("is-visible");
+      setTimeout(() => { infoModal.hidden = true; }, 200);
+    }
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    infoModal.addEventListener("click", (e) => { if (e.target === infoModal) closeModal(); });
+
+    // 收藏数徽章
+    const favCountEl = document.getElementById("fav-count");
+    const favs = state.favoriteDirections || [];
+    if (favs.length > 0) {
+      favCountEl.textContent = favs.length;
+      favCountEl.hidden = false;
+    }
+  </script>
+</body>
+</html>

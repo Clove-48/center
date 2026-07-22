@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 追问 · 大学生求职方向探索</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+  <div class="progress-bar">
+    <div data-progress></div>
+  </div>
+
+  <div class="ai-entry">
+    <div class="ai-entry-card">
+      <div class="ai-icon-big">
+        <i data-lucide="sparkles"></i>
+      </div>
+      <h2>让 AI 帮你<span class="text-grad">再缩小一圈</span></h2>
+      <p>3 个轻量问题，让方向地图的排序更贴近你。也可以直接跳过。</p>
+
+      <div style="display:flex; gap: 24px; justify-content: center; margin: 32px 0; color: var(--c-text-3); font-size: 13px;">
+        <div style="display:flex; align-items:center; gap: 6px;">
+          <i data-lucide="clock" style="width:16px; height:16px;"></i>
+          约 30 秒
+        </div>
+        <div style="display:flex; align-items:center; gap: 6px;">
+          <i data-lucide="message-circle" style="width:16px; height:16px;"></i>
+          最多 3 题
+        </div>
+        <div style="display:flex; align-items:center; gap: 6px;">
+          <i data-lucide="x" style="width:16px; height:16px;"></i>
+          可随时跳过
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; justify-content: center; flex-wrap: wrap;">
+        <a href="05-ai-question.html?index=0" class="btn btn-primary btn-lg">
+          <i data-lucide="play"></i>
+          开始追问
+        </a>
+        <a href="03-map.html" class="btn btn-secondary btn-lg">
+          跳过，直接查看地图
+        </a>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top: 32px; color: var(--c-text-3); font-size: 13px;">
+      <i data-lucide="info" style="width:14px; height:14px; vertical-align: -2px; margin-right:4px;"></i>
+      本模块为 Mock 实现，不调用真实 LLM API。
+    </div>
+  </div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    App.UI.renderProgress(3);
+    lucide.createIcons();
+  </script>
+</body>
+</html>
