@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>#06 导出失败 · 边界态设计</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    .ec-frame { background: white; border: 1px solid var(--c-border-soft); border-radius: 20px; padding: 28px; margin-bottom: 32px; box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+    .ec-frame-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--c-primary); background: var(--c-primary-softer); padding: 4px 12px; border-radius: 100px; margin-bottom: 16px; letter-spacing: .04em; }
+    .annot { font-size: 12px; color: var(--c-text-3); padding: 8px 12px; background: var(--c-bg-subtle); border-left: 3px solid var(--c-primary); border-radius: 4px; margin-top: 16px; }
+
+    /* mock 导出页 */
+    .page-mock { background: linear-gradient(180deg, #FAFAFE 0%, #F5F3FF 100%); border-radius: 16px; padding: 24px; border: 1px dashed var(--c-border); max-width: 520px; margin: 0 auto; }
+    .page-mock h2 { font-size: 20px; margin: 0 0 4px; }
+    .page-mock p { font-size: 13px; color: var(--c-text-2); margin: 0 0 20px; }
+
+    .summary-card { background: white; border: 1px solid var(--c-border-soft); border-radius: 14px; padding: 18px; margin-bottom: 20px; }
+    .summary-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 13px; }
+    .summary-row + .summary-row { border-top: 1px solid var(--c-border-soft); }
+    .summary-row strong { color: var(--c-text-1); }
+
+    /* 按钮三态 */
+    .btn-states { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .btn-state-card { background: white; border: 1px solid var(--c-border-soft); border-radius: 14px; padding: 18px; text-align: center; }
+    .btn-state-card .label { font-size: 11px; color: var(--c-text-3); text-transform: uppercase; font-weight: 700; letter-spacing: .05em; margin-bottom: 14px; }
+    .btn-state-card .stage { background: #F9FAFB; border-radius: 10px; padding: 24px 12px; min-height: 80px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; }
+
+    .export-btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: all .2s; }
+
+    .btn-default { background: linear-gradient(135deg, #6366F1, #A855F7); color: white; box-shadow: 0 4px 12px rgba(99,102,241,.32); }
+    .btn-error { background: linear-gradient(135deg, #EF4444, #DC2626); color: white; box-shadow: 0 4px 12px rgba(239,68,68,.32); animation: shake .4s ease; }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+    .btn-loading { background: #E5E7EB; color: var(--c-text-3); cursor: not-allowed; position: relative; }
+    .spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .alt-link { font-size: 12px; color: var(--c-primary); cursor: pointer; text-decoration: underline; }
+
+    /* Toast 兜底成功 */
+    .toast-saved { background: #D1FAE5; color: #065F46; padding: 10px 16px; border-radius: 100px; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; }
+    .toast-saved i { width: 16px; height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container" style="padding-top: 32px; padding-bottom: 48px;">
+    <a href="index.html" class="back-btn" style="display:inline-flex;align-items:center;gap:6px;color:var(--c-text-2);text-decoration:none;margin-bottom:16px;font-size:14px;">
+      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+      返回总览
+    </a>
+
+    <h1 style="font-size: 28px; margin-bottom: 8px;">
+      <i data-lucide="download-x" style="width:24px;height:24px;color:#EF4444;vertical-align:-3px;"></i>
+      #06 导出失败
+    </h1>
+    <p style="color: var(--c-text-2); margin-bottom: 32px;">触发：导出请求超时 / 失败。位置：11 导出页主按钮位置 + 我的行动清单兜底。</p>
+
+    <!-- Frame 1: 完整导出页（默认态） -->
+    <div class="ec-frame">
+      <span class="ec-frame-label"><i data-lucide="zap" style="width:12px;height:12px;"></i> Frame 1 · 完整导出页（默认态）</span>
+      <div class="page-mock">
+        <h2>📤 导出行动建议清单</h2>
+        <p>包含本学期所有可执行行动 + 校内等效项</p>
+
+        <div class="summary-card">
+          <div class="summary-row"><span>目标方向</span><strong>AI 工程师</strong></div>
+          <div class="summary-row"><span>行动项</span><strong>5 项</strong></div>
+          <div class="summary-row"><span>导出格式</span><strong>PDF · 2 页</strong></div>
+        </div>
+
+        <div style="text-align: center;">
+          <button class="export-btn btn-default">
+            <i data-lucide="download" style="width:16px;height:16px;"></i>
+            导出 PDF
+          </button>
+          <p style="font-size: 12px; color: var(--c-text-3); margin: 12px 0 0;">或切换为 <span class="alt-link">生成图片</span> · <span class="alt-link">复制文本</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Frame 2: 按钮三态 -->
+    <div class="ec-frame">
+      <span class="ec-frame-label"><i data-lucide="zap" style="width:12px;height:12px;"></i> Frame 2 · 按钮三态</span>
+      <div class="btn-states">
+        <div class="btn-state-card">
+          <div class="label">A · 默认</div>
+          <div class="stage">
+            <button class="export-btn btn-default">
+              <i data-lucide="download" style="width:16px;height:16px;"></i>
+              导出 PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="btn-state-card">
+          <div class="label">B · 失败（点击后）</div>
+          <div class="stage">
+            <button class="export-btn btn-error">
+              <i data-lucide="alert-triangle" style="width:16px;height:16px;"></i>
+              导出失败，重试
+            </button>
+            <p style="font-size: 11px; color: #DC2626; margin: 0;">网络不稳定，可切换为 <span class="alt-link" style="font-size:11px;">图片</span> / <span class="alt-link" style="font-size:11px;">文本</span></p>
+          </div>
+        </div>
+
+        <div class="btn-state-card">
+          <div class="label">C · 重试中</div>
+          <div class="stage">
+            <button class="export-btn btn-loading" disabled>
+              <div class="spinner"></div>
+              正在重试…
+            </button>
+            <p style="font-size: 11px; color: var(--c-text-3); margin: 0;">按钮禁用，防止重复点击</p>
+          </div>
+        </div>
+      </div>
+      <div class="annot">📌 失败时不弹窗：按钮本身变身（颜色 + 文案 + 图标 + 抖动动画）传达"刚刚出错了"。下方"图片/文本"作为平级备选，让用户感到"还有路可走"。</div>
+    </div>
+
+    <!-- Frame 3: 连续失败 → 兜底保存 -->
+    <div class="ec-frame">
+      <span class="ec-frame-label"><i data-lucide="zap" style="width:12px;height:12px;"></i> Frame 3 · 连续失败 → 兜底到"我的行动清单"</span>
+      <div class="page-mock" style="background: linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%); border-color: #FCD34D;">
+        <div style="display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px;">
+          <div style="width: 40px; height: 40px; background: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #F59E0B; flex-shrink: 0;">
+            <i data-lucide="package-check" style="width:20px;height:20px;"></i>
+          </div>
+          <div>
+            <h3 style="font-size: 16px; margin: 0 0 4px; color: #92400E;">已为你存到"我的行动清单" ✓</h3>
+            <p style="font-size: 13px; color: #B45309; margin: 0; line-height: 1.6;">网络问题导致导出失败，但所有行动建议都已暂存。你可以稍后再试，或在清单页直接查看。</p>
+          </div>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <a href="#" class="btn btn-secondary btn-sm" style="text-decoration:none;">
+            <i data-lucide="list"></i>
+            去我的清单
+          </a>
+          <button class="export-btn btn-default" style="font-size: 13px; padding: 8px 16px;">
+            <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i>
+            再试导出
+          </button>
+        </div>
+      </div>
+      <div class="annot">📌 第 2 次失败后升级为"兜底保存"：暖色卡片（不刺激）+ 双重引导（"去清单"降低焦虑，"再试"保留希望）。这是兜底，绝不丢数据。</div>
+    </div>
+
+    <!-- 退出路径 -->
+    <div class="ec-frame" style="background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%); border-color: #BBF7D0;">
+      <span class="ec-frame-label" style="background:#D1FAE5; color:#065F46;">
+        <i data-lucide="check-circle" style="width:12px;height:12px;"></i>
+        退出路径
+      </span>
+      <ul style="margin: 12px 0 0; padding-left: 20px; line-height: 1.9; color: var(--c-text-1); font-size: 14px;">
+        <li><strong>重试成功：</strong>下载 PDF / 图片 / 文本，流程结束</li>
+        <li><strong>切换其他方式：</strong>图片/文本导出走不同接口，避免一个失败影响全部</li>
+        <li><strong>连续失败 2 次：</strong>自动保存到"我的行动清单"，提供兜底访问</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>lucide.createIcons();</script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>#01 异常，请重试 · 边界态设计</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    .ec-frame { background: white; border: 1px solid var(--c-border-soft); border-radius: 20px; padding: 28px; margin-bottom: 32px; box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+    .ec-frame-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--c-primary); background: var(--c-primary-softer); padding: 4px 12px; border-radius: 100px; margin-bottom: 16px; letter-spacing: .04em; }
+
+    /* AI 追问面板 mock */
+    .ai-panel { background: linear-gradient(180deg, #FAFAFE 0%, #F5F3FF 100%); border-radius: 18px; padding: 24px; max-width: 480px; border: 1px solid var(--c-border-soft); }
+    .ai-panel-head { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .ai-panel-head .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg,#6366F1,#A855F7); display: flex; align-items: center; justify-content: center; color: white; }
+    .ai-panel-head .meta { font-size: 13px; }
+    .ai-panel-head .meta strong { display: block; color: var(--c-text-1); }
+    .ai-panel-head .meta span { color: var(--c-text-3); font-size: 12px; }
+
+    .ai-bubble { background: white; padding: 14px 16px; border-radius: 14px 14px 14px 4px; font-size: 14px; color: var(--c-text-1); line-height: 1.6; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.04); max-width: 92%; }
+
+    .ai-error-card { background: #FEF2F2; border: 1px solid #FECACA; border-radius: 14px; padding: 20px; display: flex; gap: 14px; align-items: flex-start; }
+    .ai-error-icon { width: 44px; height: 44px; background: #FEE2E2; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #EF4444; flex-shrink: 0; }
+    .ai-error-body { flex: 1; }
+    .ai-error-body h4 { font-size: 15px; margin: 0 0 4px; color: #991B1B; }
+    .ai-error-body p { font-size: 13px; color: #B91C1C; margin: 0 0 12px; line-height: 1.5; }
+    .ai-error-actions { display: flex; gap: 8px; }
+    .btn-retry { background: var(--c-primary); color: white; border: none; padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-retry i { width: 14px; height: 14px; }
+    .btn-skip { background: transparent; color: var(--c-text-2); border: none; padding: 8px 12px; font-size: 13px; cursor: pointer; }
+
+    .retry-counter { font-size: 12px; color: var(--c-text-3); margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+    .retry-counter .dots { display: flex; gap: 4px; }
+    .retry-counter .dot { width: 6px; height: 6px; border-radius: 50%; background: #EF4444; }
+
+    .toast-mini { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); background: #1F2937; color: white; padding: 10px 18px; border-radius: 100px; font-size: 13px; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); z-index: 100; }
+    .toast-mini i { width: 16px; height: 16px; color: #FBBF24; }
+
+    .ai-feedback-window { background: white; border: 1px dashed #F59E0B; border-radius: 14px; padding: 18px; margin-top: 16px; }
+    .ai-feedback-window h5 { font-size: 13px; color: #92400E; margin: 0 0 10px; display: flex; align-items: center; gap: 6px; }
+    .ai-feedback-window textarea { width: 100%; border: 1px solid var(--c-border); border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 13px; resize: vertical; min-height: 60px; box-sizing: border-box; }
+
+    .annot { font-size: 12px; color: var(--c-text-3); padding: 8px 12px; background: var(--c-bg-subtle); border-left: 3px solid var(--c-primary); border-radius: 4px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container" style="padding-top: 32px; padding-bottom: 48px;">
+    <a href="index.html" class="back-btn" style="display:inline-flex;align-items:center;gap:6px;color:var(--c-text-2);text-decoration:none;margin-bottom:16px;font-size:14px;">
+      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+      返回总览
+    </a>
+
+    <h1 style="font-size: 28px; margin-bottom: 8px;">
+      <i data-lucide="alert-triangle" style="width:24px;height:24px;color:#EF4444;vertical-align:-3px;"></i>
+      #01 异常，请重试
+    </h1>
+    <p style="color: var(--c-text-2); margin-bottom: 32px;">触发：AI 追问接口调用失败 / 超时 / 网络异常。位置：AI 追问面板内。</p>
+
+    <!-- Frame 1: 第 1 次失败（仅 toast） -->
+    <div class="ec-frame">
+      <span class="ec-frame-label"><i data-lucide="zap" style="width:12px;height:12px;"></i> Frame 1 · 第 1 次失败</span>
+      <div class="toast-mini">
+        <i data-lucide="alert-circle"></i>
+        网络有点慢，AI 暂时没响应
+      </div>
+      <p style="font-size: 13px; color: var(--c-text-2); margin-top: 32px;">仅轻量 toast 提示，不打断追问流程，用户可继续重试。</p>
+    </div>
+
+    <!-- Frame 2: 错误卡片（标准展示） -->
+    <div class="ec-frame">
+      <span class="ec-frame-label"><i data-lucide="zap" style="width:12px;height:12px;"></i> Frame 2 · 错误卡片（标准展示）</span>
+      <div class="ai-panel">
+        <div class="ai-panel-head">
+          <div class="avatar"><i data-lucide="sparkles" style="width:18px;height:18px;"></i></div>
+          <div class="meta">
+            <strong>AI 追问中 · 第 2 / 3 题</strong>
+            <span>已耗时 4 秒</span>
+          </div>
+        </div>
+
+        <div class="ai-bubble">你更看重工作内容的"成就感"，还是"工作生活平衡"？</div>
+
+        <div class="ai-error-card">
+          <div class="ai-error-icon"><i data-lucide="alert-triangle" style="width:22px;height:22px;"></i></div>
+          <div class="ai-error-body">
+            <h4>网络开了小差</h4>
+            <p>AI 追问暂时连不上，刷新后可以继续作答。</p>
+            <div class="ai-error-actions">
+              <button class="btn-retry">
+                <i data-lucide="refresh-cw"></i>
+                重试
+              </button>
+              <button class="btn-skip">暂时跳过 AI 追问</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="retry-counter">
+          <div class="dots"><div class="dot"></div><div class="dot" style="background:#FEE2E2;"></div><div class="dot" style="background:#FEE2E2;"></div></div>
+          连续失败 1 / 3 次
+        </div>
+      </div>
+      <div class="annot">📌 卡片用 error 浅色背景，不弹窗，保留在面板流内；按钮对比清晰：主按钮填充 + 次按钮幽灵。</div>
+    </div>
+
+    <!-- Frame 3: 累计 3 次失败 → 反馈窗口 -->
+    <div class="ec-frame">
+      <span class="ec-frame-label"><i data-lucide="zap" style="width:12px;height:12px;"></i> Frame 3 · 累计 3 次失败，展开反馈窗口</span>
+      <div class="ai-panel">
+        <div class="ai-panel-head">
+          <div class="avatar"><i data-lucide="sparkles" style="width:18px;height:18px;"></i></div>
+          <div class="meta">
+            <strong>AI 追问暂时不可用</strong>
+            <span>已自动暂停，避免占用你时间</span>
+          </div>
+        </div>
+
+        <div class="ai-error-card" style="background:#FFF7ED; border-color:#FED7AA;">
+          <div class="ai-error-icon" style="background:#FEF3C7; color:#92400E;"><i data-lucide="wifi-off" style="width:22px;height:22px;"></i></div>
+          <div class="ai-error-body">
+            <h4 style="color:#92400E;">多次连接失败，我们先暂停追问</h4>
+            <p style="color:#B45309;">可以先浏览方向地图，稍后回来重试；也欢迎告诉我们哪里出了问题。</p>
+            <div class="ai-error-actions">
+              <button class="btn-retry" style="background:#F59E0B;">
+                <i data-lucide="refresh-cw"></i>
+                再试一次
+              </button>
+              <a href="../pages/03-map.html" class="btn-skip" style="text-decoration:none;">返回方向地图</a>
+            </div>
+            <div class="retry-counter" style="color:#B45309;">
+              <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+              已连续失败 3 / 3 次
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-feedback-window">
+          <h5><i data-lucide="message-square-warning" style="width:14px;height:14px;"></i> 帮我们把问题描述清楚（可选）</h5>
+          <textarea placeholder="例：手机移动网络下一直转圈、刷新后还是不行……"></textarea>
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
+            <button class="btn-skip" style="padding:6px 12px;">跳过</button>
+            <button class="btn-retry" style="background:var(--c-warm); padding:6px 14px;">
+              <i data-lucide="send" style="width:13px;height:13px;"></i>
+              提交反馈
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="annot">📌 3 次失败后升级：色温从红 → 暖橙，语义从"试试"变为"暂停"，并展开反馈窗口（虚线框表示可选）。</div>
+    </div>
+
+    <!-- 退出路径说明 -->
+    <div class="ec-frame" style="background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%); border-color: #BBF7D0;">
+      <span class="ec-frame-label" style="background:#D1FAE5; color:#065F46;">
+        <i data-lucide="check-circle" style="width:12px;height:12px;"></i>
+        退出路径
+      </span>
+      <ul style="margin: 12px 0 0; padding-left: 20px; line-height: 1.9; color: var(--c-text-1); font-size: 14px;">
+        <li><strong>重试成功：</strong>回到追问流程，状态不丢失（已答 2 题保留）</li>
+        <li><strong>暂时跳过：</strong>收起追问面板 → 直接进入 03 方向地图（用偏好 + 基础 50 分排序）</li>
+        <li><strong>累计失败 3 次：</strong>显示反馈窗口 + 自动跳转地图入口；用户可选择留反馈或直接走</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>lucide.createIcons();</script>
+</body>
+</html>

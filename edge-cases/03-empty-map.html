@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>#03 方向地图空结果 · 边界态设计</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    .ec-frame { background: white; border: 1px solid var(--c-border-soft); border-radius: 20px; padding: 28px; margin-bottom: 32px; box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+    .ec-frame-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--c-primary); background: var(--c-primary-softer); padding: 4px 12px; border-radius: 100px; margin-bottom: 16px; letter-spacing: .04em; }
+    .annot { font-size: 12px; color: var(--c-text-3); padding: 8px 12px; background: var(--c-bg-subtle); border-left: 3px solid var(--c-primary); border-radius: 4px; margin-top: 16px; }
+
+    /* mock 完整页面 */
+    .page-mock { background: #FAFAFE; border-radius: 16px; padding: 24px; border: 1px dashed var(--c-border); }
+    .page-mock .mock-header { margin-bottom: 24px; }
+    .page-mock .mock-header h2 { font-size: 22px; margin: 0 0 4px; }
+    .page-mock .mock-header p { font-size: 13px; color: var(--c-text-2); margin: 0; }
+
+    .map-empty { background: white; border-radius: 16px; padding: 48px 24px; text-align: center; margin-bottom: 24px; }
+    .map-empty-illust { width: 140px; height: 140px; margin: 0 auto 20px; }
+    .map-empty h3 { font-size: 20px; margin: 0 0 8px; color: var(--c-text-1); }
+    .map-empty > p { font-size: 14px; color: var(--c-text-2); margin: 0 auto 24px; line-height: 1.7; max-width: 380px; }
+    .map-empty-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    .fallback-title { font-size: 12px; color: var(--c-text-3); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; margin: 32px 0 12px; text-align: center; }
+    .fallback-title::before, .fallback-title::after { content: "—"; margin: 0 8px; opacity: .5; }
+
+    .fallback-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .fallback-card { background: white; border: 1px solid var(--c-border-soft); border-radius: 14px; padding: 18px; text-align: left; transition: all .2s; cursor: pointer; }
+    .fallback-card:hover { border-color: var(--c-primary); transform: translateY(-2px); }
+    .fallback-card .icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; margin-bottom: 10px; }
+    .fallback-card h4 { font-size: 15px; margin: 0 0 4px; color: var(--c-text-1); }
+    .fallback-card p { font-size: 12px; color: var(--c-text-2); margin: 0; line-height: 1.5; }
+
+    .feedback-mini { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; background: var(--c-bg-subtle); border-radius: 100px; font-size: 12px; color: var(--c-text-2); margin-top: 24px; cursor: pointer; }
+    .feedback-mini i { width: 14px; height: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container" style="padding-top: 32px; padding-bottom: 48px;">
+    <a href="index.html" class="back-btn" style="display:inline-flex;align-items:center;gap:6px;color:var(--c-text-2);text-decoration:none;margin-bottom:16px;font-size:14px;">
+      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+      返回总览
+    </a>
+
+    <h1 style="font-size: 28px; margin-bottom: 8px;">
+      <i data-lucide="map-off" style="width:24px;height:24px;color:#3B82F6;vertical-align:-3px;"></i>
+      #03 方向地图空结果
+    </h1>
+    <p style="color: var(--c-text-2); margin-bottom: 32px;">触发：小众专业在知识图谱中暂无匹配方向数据。位置：03 方向地图页（页面级空态）。</p>
+
+    <!-- Frame 1: 完整空态页 -->
+    <div class="ec-frame">
+      <span class="ec-frame-label"><i data-lucide="zap" style="width:12px;height:12px;"></i> Frame 1 · 完整空态页（替换整个方向网格）</span>
+
+      <div class="page-mock">
+        <div class="mock-header">
+          <h2>为你定制的<span style="background: linear-gradient(90deg,#6366F1,#A855F7); -webkit-background-clip:text; color:transparent;">方向地图</span> 🗺️</h2>
+          <p>基于你的偏好与 AI 回答，从 9 个方向中按匹配度排序。</p>
+        </div>
+
+        <!-- 空态卡 -->
+        <div class="map-empty">
+          <svg class="map-empty-illust" viewBox="0 0 140 140" fill="none">
+            <circle cx="70" cy="70" r="64" fill="#EFF6FF"/>
+            <circle cx="70" cy="70" r="48" fill="#DBEAFE" opacity="0.6"/>
+            <path d="M40 75 L60 65 L80 75 L100 60" stroke="#3B82F6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 4"/>
+            <circle cx="40" cy="75" r="6" fill="#3B82F6"/>
+            <circle cx="60" cy="65" r="6" fill="#3B82F6" opacity="0.5"/>
+            <circle cx="80" cy="75" r="6" fill="#3B82F6" opacity="0.3"/>
+            <circle cx="100" cy="60" r="6" fill="#3B82F6" opacity="0.2"/>
+            <path d="M100 50 Q105 45 100 40" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <text x="103" y="42" font-size="18" fill="#F59E0B">?</text>
+          </svg>
+          <h3>这个专业方向数据还在建设中 🚧</h3>
+          <p>你学的 <strong style="color:var(--c-text-1);">「核工程」</strong> 我们还在积累数据。<br/>先用通用计算机方向作兜底，你也可以提交反馈让我们优先覆盖你学的专业。</p>
+          <div class="map-empty-actions">
+            <a href="../pages/02-form.html" class="btn btn-secondary" style="text-decoration:none;">
+              <i data-lucide="edit-3"></i>
+              换专业重试
+            </a>
+            <a href="#fallback" class="btn btn-primary" style="text-decoration:none;">
+              看看兜底推荐
+              <i data-lucide="arrow-down"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- 兜底推荐 -->
+        <div class="fallback-title">通用兜底方向</div>
+        <div class="fallback-grid" id="fallback">
+          <div class="fallback-card">
+            <div class="icon" style="background:linear-gradient(135deg,#6366F1,#A855F7);"><i data-lucide="code-2" style="width:18px;height:18px;"></i></div>
+            <h4>前端开发</h4>
+            <p>网页 / 小程序 / 跨端 UI 实现</p>
+          </div>
+          <div class="fallback-card">
+            <div class="icon" style="background:linear-gradient(135deg,#0EA5E9,#0284C7);"><i data-lucide="server" style="width:18px;height:18px;"></i></div>
+            <h4>后端开发</h4>
+            <p>服务端架构 / 数据库 / 接口设计</p>
+          </div>
+          <div class="fallback-card">
+            <div class="icon" style="background:linear-gradient(135deg,#A855F7,#7E22CE);"><i data-lucide="brain-circuit" style="width:18px;height:18px;"></i></div>
+            <h4>AI 工程师</h4>
+            <p>模型训练 / 算法应用 / 提示词工程</p>
+          </div>
+        </div>
+
+        <div style="text-align:center;">
+          <div class="feedback-mini">
+            <i data-lucide="message-square-plus"></i>
+            提交「希望覆盖 XX 专业」反馈
+          </div>
+        </div>
+      </div>
+
+      <div class="annot">📌 兜底方向卡片视觉弱化：纯白底 + 1px 边框 + 灰色次要文字（无匹配度数字，避免误导）。主操作"看看兜底"用滚动锚点跳转，不离开当前页。</div>
+    </div>
+
+    <!-- Frame 2: 移动端布局 -->
+    <div class="ec-frame">
+      <span class="ec-frame-label"><i data-lucide="zap" style="width:12px;height:12px;"></i> Frame 2 · 移动端（≤ 480px）</span>
+      <div class="page-mock" style="max-width: 360px; margin: 0 auto;">
+        <div class="map-empty" style="padding: 32px 16px;">
+          <svg class="map-empty-illust" viewBox="0 0 100 100" style="width: 100px; height: 100px;">
+            <circle cx="50" cy="50" r="44" fill="#EFF6FF"/>
+            <path d="M30 55 L45 45 L60 55 L75 40" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 4"/>
+            <circle cx="30" cy="55" r="4" fill="#3B82F6"/>
+            <circle cx="45" cy="45" r="4" fill="#3B82F6" opacity="0.5"/>
+            <circle cx="60" cy="55" r="4" fill="#3B82F6" opacity="0.3"/>
+            <circle cx="75" cy="40" r="4" fill="#3B82F6" opacity="0.2"/>
+          </svg>
+          <h3 style="font-size: 17px;">数据建设中 🚧</h3>
+          <p style="font-size: 13px; max-width: 280px;">你的专业我们还在积累数据，先看看通用方向。</p>
+          <div class="map-empty-actions" style="flex-direction: column;">
+            <a href="#" class="btn btn-primary" style="text-decoration:none; width: 100%; justify-content: center;">看看兜底推荐</a>
+            <a href="#" class="btn btn-ghost" style="text-decoration:none; width: 100%; justify-content: center;">换专业重试</a>
+          </div>
+        </div>
+      </div>
+      <div class="annot">📌 移动端按钮改为垂直堆叠 + 全宽；插画尺寸缩小；不展示兜底方向列表（用按钮引导，避免过长滚动）。</div>
+    </div>
+
+    <!-- 退出路径 -->
+    <div class="ec-frame" style="background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%); border-color: #BBF7D0;">
+      <span class="ec-frame-label" style="background:#D1FAE5; color:#065F46;">
+        <i data-lucide="check-circle" style="width:12px;height:12px;"></i>
+        退出路径
+      </span>
+      <ul style="margin: 12px 0 0; padding-left: 20px; line-height: 1.9; color: var(--c-text-1); font-size: 14px;">
+        <li><strong>换专业重试：</strong>回 02 表单修改专业 / 年级，重新生成地图</li>
+        <li><strong>看兜底推荐：</strong>滚动到底部，点击任一方向卡进入详情</li>
+        <li><strong>提交反馈：</strong>弹反馈窗口（与边界态 1 共用反馈组件）</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>lucide.createIcons();</script>
+</body>
+</html>

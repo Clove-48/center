@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>#05 探索疲劳 · 边界态设计</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    .ec-frame { background: white; border: 1px solid var(--c-border-soft); border-radius: 20px; padding: 28px; margin-bottom: 32px; box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+    .ec-frame-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--c-primary); background: var(--c-primary-softer); padding: 4px 12px; border-radius: 100px; margin-bottom: 16px; letter-spacing: .04em; }
+    .annot { font-size: 12px; color: var(--c-text-3); padding: 8px 12px; background: var(--c-bg-subtle); border-left: 3px solid var(--c-primary); border-radius: 4px; margin-top: 16px; }
+
+    /* mock 完整地图页 */
+    .page-mock { background: #FAFAFE; border-radius: 16px; padding: 20px 24px; border: 1px dashed var(--c-border); }
+    .page-mock .header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .page-mock h2 { font-size: 18px; margin: 0; }
+    .page-mock .meta { font-size: 12px; color: var(--c-text-3); }
+
+    /* 横幅主视觉 */
+    .banner { background: linear-gradient(90deg, #FEF3C7 0%, #FDE68A 100%); border: 1px solid #FCD34D; border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; position: relative; overflow: hidden; }
+    .banner::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #F59E0B, #F97316); }
+    .banner .icon { width: 36px; height: 36px; background: white; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #F59E0B; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .banner .text { flex: 1; font-size: 14px; color: #78350F; line-height: 1.5; }
+    .banner .text strong { color: #92400E; }
+    .banner .actions { display: flex; align-items: center; gap: 8px; }
+    .banner .close { width: 28px; height: 28px; border-radius: 8px; background: transparent; border: none; color: #92400E; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .banner .close:hover { background: rgba(146,64,14,.1); }
+    .banner .close i { width: 16px; height: 16px; }
+
+    /* 方向网格（简略） */
+    .grid-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+    .grid-card { background: white; border-radius: 12px; padding: 14px; border: 1px solid var(--c-border-soft); }
+    .grid-card .t { font-size: 13px; font-weight: 600; color: var(--c-text-1); margin-bottom: 4px; }
+    .grid-card .s { font-size: 11px; color: var(--c-text-3); }
+
+    /* 三态对比 */
+    .states-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .state-card { background: white; border: 1px solid var(--c-border-soft); border-radius: 12px; padding: 14px; }
+    .state-card .label { font-size: 11px; color: var(--c-text-3); text-transform: uppercase; font-weight: 700; letter-spacing: .05em; margin-bottom: 10px; }
+
+    /* 关闭后状态 */
+    .banner-dismissed { background: var(--c-bg-subtle); border: 1px solid var(--c-border-soft); border-radius: 14px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--c-text-3); }
+    .banner-dismissed i { width: 14px; height: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container" style="padding-top: 32px; padding-bottom: 48px;">
+    <a href="index.html" class="back-btn" style="display:inline-flex;align-items:center;gap:6px;color:var(--c-text-2);text-decoration:none;margin-bottom:16px;font-size:14px;">
+      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+      返回总览
+    </a>
+
+    <h1 style="font-size: 28px; margin-bottom: 8px;">
+      <i data-lucide="compass" style="width:24px;height:24px;color:#F59E0B;vertical-align:-3px;"></i>
+      #05 探索疲劳提示
+    </h1>
+    <p style="color: var(--c-text-2); margin-bottom: 32px;">触发：步骤 3-7 往返次数 ≥ 5 次仍没确认目标方向。位置：03 方向地图页顶部横幅。</p>
+
+    <!-- Frame 1: 横幅主展示 -->
+    <div class="ec-frame">
+      <span class="ec-frame-label"><i data-lucide="zap" style="width:12px;height:12px;"></i> Frame 1 · 横幅主视觉</span>
+      <div class="page-mock">
+        <div class="header-row">
+          <h2>为你定制的<span style="background: linear-gradient(90deg,#6366F1,#A855F7); -webkit-background-clip:text; color:transparent;">方向地图</span></h2>
+          <span class="meta">已浏览 6 次</span>
+        </div>
+
+        <div class="banner">
+          <div class="icon"><i data-lucide="compass" style="width:20px;height:20px;"></i></div>
+          <div class="text">
+            <strong>你已浏览多个方向</strong>，要不要用 AI 追问帮你缩小范围？
+          </div>
+          <div class="actions">
+            <button style="background: linear-gradient(135deg, #F59E0B, #F97316); color: white; border: none; padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(245,158,11,.32);">
+              <i data-lucide="sparkles" style="width:14px;height:14px;"></i>
+              试试 AI 追问
+            </button>
+            <button class="close"><i data-lucide="x"></i></button>
+          </div>
+        </div>
+
+        <div class="grid-mini">
+          <div class="grid-card"><div class="t">前端开发</div><div class="s">匹配 78%</div></div>
+          <div class="grid-card"><div class="t">AI 工程师</div><div class="s">匹配 72%</div></div>
+          <div class="grid-card"><div class="t">数据分析师</div><div class="s">匹配 65%</div></div>
+        </div>
+      </div>
+
+      <div class="annot">📌 横幅不遮挡方向网格：高度只占 1 行；色调用 warning 暖色（与错误区分），左边 4px 竖条加重层次感。关闭 X 是"次级操作"——主推"试试 AI 追问"。</div>
+    </div>
+
+    <!-- Frame 2: 三态对比（首次出现 / 已关闭 / 冷却中） -->
+    <div class="ec-frame">
+      <span class="ec-frame-label"><i data-lucide="zap" style="width:12px;height:12px;"></i> Frame 2 · 三态对比</span>
+      <div class="states-row">
+        <div class="state-card">
+          <div class="label">A · 首次出现</div>
+          <div class="banner" style="padding: 10px 12px;">
+            <div class="icon" style="width:28px;height:28px;"><i data-lucide="compass" style="width:16px;height:16px;"></i></div>
+            <div class="text" style="font-size:12.5px;">已浏览多个方向，<strong>试试 AI 追问</strong>？</div>
+            <button style="background:#F59E0B; color:white; border:none; padding:5px 10px; border-radius:8px; font-size:11px; font-weight:600; cursor:pointer;">去试试</button>
+            <button class="close" style="width:22px;height:22px;"><i data-lucide="x" style="width:12px;height:12px;"></i></button>
+          </div>
+        </div>
+
+        <div class="state-card">
+          <div class="label">B · 关闭后（24h 冷却）</div>
+          <div class="banner-dismissed">
+            <i data-lucide="bell-off"></i>
+            <span>提示已关闭 · 24 小时内不再出现</span>
+            <span style="margin-left:auto; color: var(--c-primary); cursor:pointer; font-weight: 600;">重新开启</span>
+          </div>
+        </div>
+
+        <div class="state-card">
+          <div class="label">C · 进入 AI 追问后</div>
+          <div style="background: linear-gradient(90deg, #D1FAE5, #A7F3D0); border: 1px solid #6EE7B7; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: #065F46;">
+            <i data-lucide="check-circle" style="width:16px;height:16px;"></i>
+            <span>已为你启动 AI 追问 →</span>
+          </div>
+        </div>
+      </div>
+      <div class="annot">📌 关闭后 24h 冷却（PRD 8.3 第 5 条），不立即重弹避免打扰；提供"重新开启"入口。点击主按钮进入 AI 追问支线后，Banner 变为成功态确认。</div>
+    </div>
+
+    <!-- 退出路径 -->
+    <div class="ec-frame" style="background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%); border-color: #BBF7D0;">
+      <span class="ec-frame-label" style="background:#D1FAE5; color:#065F46;">
+        <i data-lucide="check-circle" style="width:12px;height:12px;"></i>
+        退出路径
+      </span>
+      <ul style="margin: 12px 0 0; padding-left: 20px; line-height: 1.9; color: var(--c-text-1); font-size: 14px;">
+        <li><strong>点"试试 AI 追问"：</strong>进入 AI 追问支线（边界态 1/2 会接管后续流程）</li>
+        <li><strong>关闭横幅：</strong>24h 冷却期内不再出现；用户可主动重新开启</li>
+        <li><strong>忽略继续浏览：</strong>累计到 8 次会再触发（防止真正卡死的用户漏掉引导）</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>lucide.createIcons();</script>
+</body>
+</html>

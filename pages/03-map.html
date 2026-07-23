@@ -108,17 +108,15 @@
   <script>
     App.UI.renderProgress(3);
 
-    // 用户画像摘要
+    // 用户画像摘要（学校 + 年级，不展示兴趣方向）
     const state = App.Store.getAll();
     const summary = document.getElementById("profile-summary");
-    const prefLabels = (state.preferences || [])
-      .map(id => (AppData.preferences.find(p => p.id === id) || {}).label)
-      .filter(Boolean);
     summary.innerHTML = `
-      <i data-lucide="user"></i>
-      <span>${state.grade || "未设置"}</span>
-      ${prefLabels.slice(0, 3).map(l => `<span class="tag">${l}</span>`).join("")}
-      ${prefLabels.length > 3 ? `<span class="tag">+${prefLabels.length - 3}</span>` : ""}
+      <i data-lucide="school"></i>
+      <span>${state.school || "未设置学校"}</span>
+      <span style="opacity:.4;">·</span>
+      <i data-lucide="graduation-cap"></i>
+      <span>${state.grade || "未设置年级"}</span>
     `;
     lucide.createIcons();
 
