@@ -118,7 +118,6 @@
           </button>
         </div>
       </form>
-    </div>
   </div>
 
   <script src="../js/data.js"></script>
@@ -201,7 +200,7 @@
 
     // 6. 清空回填
     refillClear.addEventListener("click", () => {
-      App.Store.setMany({ school: "", major: "", grade: "" });
+      App.Store.setMany({ school: "", major: "", grade: "", favoriteDirections: [] });
       schoolInput.value = "";
       majorSelect.value = "计算机类";
       document.querySelectorAll('[data-radio-group="grade"] .radio-card').forEach((el) => el.classList.remove("is-active"));
@@ -219,11 +218,11 @@
       submitBtn.disabled = !(schoolOk && gradeEl);
     }
 
-    // 8. 提交
+    // 8. 提交（按专业分桶后，收藏自动隔离，无需迁移弹窗）
     document.getElementById("profile-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const school = schoolInput.value.trim();
-      const major = majorSelect.value;
+      const newMajor = majorSelect.value;
       const gradeEl = document.querySelector('[data-radio-group="grade"] .radio-card.is-active');
       if (!school) {
         App.UI.toast("请输入学校", "info");
@@ -235,13 +234,19 @@
         return;
       }
       const grade = gradeEl.dataset.value;
-      AppData.setMajor(major);
-      App.Store.setMany({
-        school: school,
-        major: major,
-        grade: grade,
-        currentStep: 2
-      });
+      const oldState = App.Store.getAll();
+      const oldMajor = oldState.major || "计算机类";
+
+      // 切到新 major（每个专业的收藏独立，不影响）
+      AppData.setMajor(newMajor);
+
+      const patch = { school, major: newMajor, grade, currentStep: 2 };
+      App.Store.setMany(patch);
+
+      // 如果切了专业 → toast 提示
+      if (oldMajor !== newMajor) {
+        App.UI.toast(`已切换到 ${newMajor}，收藏 / 浏览记录已独立`, "info");
+      }
       window.location.href = "03-map.html";
     });
   </script>

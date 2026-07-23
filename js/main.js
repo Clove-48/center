@@ -50,19 +50,12 @@
 
   // ============================================================
   // 2. Score - 方向匹配度计算
+  // 偏好标签已移除（产品目的就是探明兴趣），只用基础分 + AI 回答
   // ============================================================
-  function calculateMatchScore(direction, preferences, aiAnswers) {
+  function calculateMatchScore(direction, aiAnswers) {
     let score = direction.baseScore || 50;
 
-    // (1) 偏好加权：每个选中的偏好 +15
-    (preferences || []).forEach((prefId) => {
-      const mappedTags = window.AppData.preferenceMap[prefId] || [];
-      if (mappedTags.some((tag) => direction.tags.includes(tag))) {
-        score += 15;
-      }
-    });
-
-    // (2) AI 追问加权
+    // AI 追问加权：3 题回答对每个方向的加权（最高 +20 / 题）
     (window.AIQuestions || []).forEach((q) => {
       const answer = aiAnswers && aiAnswers[q.id];
       if (!answer) return;
@@ -160,6 +153,77 @@
   // ============================================================
   // 4. 业务工具
   // ============================================================
+  // 名称到 ID 的映射（专业名是中文，bucket key 是英文 id）
+  const MAJOR_NAME_TO_ID = {
+    "计算机类": "cs",
+    "金融类": "finance",
+    "设计类": "design"
+  };
+  function getCurrentMajorId() {
+    const state = Store.getAll();
+    return MAJOR_NAME_TO_ID[state.major] || "cs";
+  }
+
+  // 老数据迁移：把单值的 visitedDirections / mapVisitCount / favoriteDirections
+  // 迁移到按专业分桶
+  (function migrateLegacyBuckets() {
+    const state = Store._read();
+    let dirty = false;
+    if (!state.visitedByMajor) {
+      const curId = MAJOR_NAME_TO_ID[state.major] || "cs";
+      const legacyVisited = Array.isArray(state.visitedDirections) ? state.visitedDirections : [];
+      state.visitedByMajor = { cs: [], finance: [], design: [] };
+      state.visitedByMajor[curId] = legacyVisited.slice();
+      delete state.visitedDirections;
+      dirty = true;
+    }
+    if (!state.mapVisitByMajor) {
+      const curId = MAJOR_NAME_TO_ID[state.major] || "cs";
+      state.mapVisitByMajor = { cs: 0, finance: 0, design: 0 };
+      if (typeof state.mapVisitCount === "number") {
+        state.mapVisitByMajor[curId] = state.mapVisitCount;
+      }
+      delete state.mapVisitCount;
+      dirty = true;
+    }
+    if (!state.fatigueDismissedByMajor) {
+      const curId = MAJOR_NAME_TO_ID[state.major] || "cs";
+      state.fatigueDismissedByMajor = { cs: 0, finance: 0, design: 0 };
+      if (typeof state.fatigueDismissedAt === "number") {
+        state.fatigueDismissedByMajor[curId] = state.fatigueDismissedAt;
+      }
+      delete state.fatigueDismissedAt;
+      dirty = true;
+    }
+    if (!state.favoriteByMajor) {
+      const curId = MAJOR_NAME_TO_ID[state.major] || "cs";
+      const legacyFavs = Array.isArray(state.favoriteDirections) ? state.favoriteDirections : [];
+      state.favoriteByMajor = { cs: [], finance: [], design: [] };
+      state.favoriteByMajor[curId] = legacyFavs.slice();
+      delete state.favoriteDirections;
+      dirty = true;
+    }
+    if (dirty) Store._write(state);
+  })();
+
+  // 通用：拿当前专业的某 bucket（默认空数组/0）
+  function getMajorBucket(key, defaultValue) {
+    const state = Store._read();
+    const id = getCurrentMajorId();
+    const map = state[key] || {};
+    return map[id] !== undefined ? map[id] : defaultValue;
+  }
+  // 通用：写当前专业的某 bucket
+  function setMajorBucket(key, value) {
+    const state = Store._read();
+    const id = getCurrentMajorId();
+    if (!state[key] || typeof state[key] !== "object") {
+      state[key] = {};
+    }
+    state[key][id] = value;
+    Store._write(state);
+  }
+
   const Util = {
     // 读取方向数据
     getDirection(id) {
@@ -171,7 +235,7 @@
       const state = Store.getAll();
       const directions = window.AppData.directions.map((d) => ({
         ...d,
-        matchScore: calculateMatchScore(d, state.preferences || [], state.aiAnswers || {})
+        matchScore: calculateMatchScore(d, state.aiAnswers || {})
       }));
       return directions.sort((a, b) => b.matchScore - a.matchScore);
     },
@@ -179,6 +243,61 @@
     // URL 参数获取
     getQueryParam(key) {
       return new URLSearchParams(window.location.search).get(key);
+    },
+
+    // ===== 按专业分桶的工具 =====
+    getCurrentMajorId,
+    getVisitedDirections() {
+      return getMajorBucket("visitedByMajor", []);
+    },
+    markVisited(id) {
+      const list = this.getVisitedDirections().slice();
+      if (!list.includes(id)) {
+        list.push(id);
+        setMajorBucket("visitedByMajor", list);
+      }
+      return list;
+    },
+    getMapVisitCount() {
+      return getMajorBucket("mapVisitByMajor", 0);
+    },
+    incrementMapVisitCount() {
+      const n = (this.getMapVisitCount() || 0) + 1;
+      setMajorBucket("mapVisitByMajor", n);
+      return n;
+    },
+    getFatigueDismissedAt() {
+      return getMajorBucket("fatigueDismissedByMajor", 0);
+    },
+    setFatigueDismissedAt(ts) {
+      setMajorBucket("fatigueDismissedByMajor", ts);
+    },
+
+    // ===== 收藏按专业分桶 =====
+    getFavoriteDirections() {
+      return getMajorBucket("favoriteByMajor", []);
+    },
+    isFavorited(id) {
+      return this.getFavoriteDirections().includes(id);
+    },
+    toggleFavorite(id) {
+      const list = this.getFavoriteDirections().slice();
+      const idx = list.indexOf(id);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        setMajorBucket("favoriteByMajor", list);
+        return { favorited: false, count: list.length };
+      } else {
+        list.push(id);
+        setMajorBucket("favoriteByMajor", list);
+        return { favorited: true, count: list.length };
+      }
+    },
+    clearFavorites() {
+      setMajorBucket("favoriteByMajor", []);
+    },
+    setFavorites(list) {
+      setMajorBucket("favoriteByMajor", Array.isArray(list) ? list.slice() : []);
     }
   };
 

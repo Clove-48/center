@@ -22,7 +22,7 @@
           <span>匹配度如何算？</span>
         </button>
       </div>
-      <p style="margin-top: 8px;">基于你的偏好与 AI 回答，从 9 个方向中按匹配度排序。点击任一方向卡查看详情。</p>
+      <p id="map-subtitle" style="margin-top: 8px; color: var(--c-text-2);">加载中…</p>
     </div>
 
     <div class="page-actions">
@@ -53,7 +53,7 @@
       </div>
       <div style="flex:1; min-width:0;">
         <div style="font-weight:600; color:#92400E; font-size:14px;" id="fatigue-title">你已浏览多次方向地图</div>
-        <div style="color:#B45309; font-size:12.5px; margin-top:2px;">需要 AI 追问帮你缩小范围吗？</div>
+        <div style="color:#B45309; font-size:12.5px; margin-top:2px;" id="fatigue-desc">需要 AI 追问帮你缩小范围吗？</div>
       </div>
       <a href="04-ai-entry.html" class="btn btn-warm btn-sm" id="fatigue-cta" style="background:#F59E0B; color:white; box-shadow: 0 2px 8px rgba(245,158,11,.30);">
         <i data-lucide="sparkles"></i>
@@ -62,6 +62,51 @@
       <button type="button" id="fatigue-close" aria-label="关闭" style="background:transparent; border:none; color:#92400E; cursor:pointer; padding:4px; border-radius:6px;">
         <i data-lucide="x" style="width:18px;height:18px;"></i>
       </button>
+    </div>
+
+    <!-- 工具栏：搜索 + 排序 + 状态筛选 -->
+    <div class="map-toolbar">
+      <div class="map-toolbar-row">
+        <div class="search-box">
+          <i data-lucide="search" class="search-icon"></i>
+          <input type="text" id="search-input" placeholder="搜索方向名（如：算法 / 投资 / UI）" />
+          <button class="search-clear" id="search-clear" hidden aria-label="清空">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="sort-segmented" id="sort-segmented" role="tablist" aria-label="排序方式">
+          <button class="seg-btn is-active" data-sort="match" role="tab">
+            <i data-lucide="trending-up"></i><span>匹配度</span>
+          </button>
+          <button class="seg-btn" data-sort="viewed" role="tab">
+            <i data-lucide="eye"></i><span>浏览优先</span>
+          </button>
+          <button class="seg-btn" data-sort="favorited" role="tab">
+            <i data-lucide="star"></i><span>收藏优先</span>
+          </button>
+        </div>
+      </div>
+      <div class="filter-pills" id="filter-pills" role="tablist" aria-label="状态筛选">
+        <button class="filter-pill is-active" data-filter="all">
+          全部 <span class="pill-count" data-pill-count="all">0</span>
+        </button>
+        <button class="filter-pill" data-filter="unvisited">
+          <i data-lucide="circle"></i>未浏览 <span class="pill-count" data-pill-count="unvisited">0</span>
+        </button>
+        <button class="filter-pill" data-filter="visited">
+          <i data-lucide="check-circle-2"></i>已浏览 <span class="pill-count" data-pill-count="visited">0</span>
+        </button>
+        <button class="filter-pill" data-filter="favorited">
+          <i data-lucide="star"></i>已收藏 <span class="pill-count" data-pill-count="favorited">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 空状态（搜索/筛选无结果时显示） -->
+    <div class="empty-state" id="empty-state" hidden>
+      <div class="empty-icon"><i data-lucide="search-x"></i></div>
+      <h3>没找到匹配的方向</h3>
+      <p>试试更换关键词、调整筛选条件，或<a href="04-ai-entry.html">用 AI 3 题缩小范围</a></p>
     </div>
 
     <!-- 方向卡片网格 -->
@@ -83,17 +128,12 @@
         <i data-lucide="x"></i>
       </button>
       <h3 style="font-size: 20px; margin-bottom: 4px;">📐 匹配度计算规则</h3>
-      <p style="font-size: 13px; color: var(--c-text-2); margin-bottom: 16px;">每个方向匹配度 0~100 分，组成 = 基础分 + 偏好加分 + AI 回答加分。</p>
+      <p style="font-size: 13px; color: var(--c-text-2); margin-bottom: 16px;">每个方向匹配度 0~100 分，组成 = 基础分 + AI 回答加分（偏好已移除，产品目的就是探明兴趣）。</p>
 
       <div class="formula-row">
         <span class="formula-label">基础分</span>
         <span class="formula-val">+ 50</span>
         <span class="formula-desc">所有方向起点相同</span>
-      </div>
-      <div class="formula-row">
-        <span class="formula-label">偏好标签</span>
-        <span class="formula-val">+ 15 / 个</span>
-        <span class="formula-desc">每个选中偏好若匹配方向 tags</span>
       </div>
       <div class="formula-row">
         <span class="formula-label">AI 回答</span>
@@ -108,11 +148,11 @@
 
       <div style="margin-top: 16px; padding: 12px 14px; background: var(--c-bg-subtle); border-radius: 12px; font-size: 12.5px; color: var(--c-text-2); line-height: 1.6;">
         <strong style="color: var(--c-text-1);">📌 示例：</strong>
-        你选了"AI"偏好（+15） + 回答 Q1"代码"（AI 方向 +15） + 回答 Q2"薪资"（AI 方向 +20）<br/>
-        → AI 工程师匹配度 = 50 + 15 + 15 + 20 = <strong style="color: var(--c-primary);">100</strong>（上限截断）<br/>
+        你回答 Q1"代码"（AI 方向 +15） + 回答 Q2"薪资"（AI 方向 +20）<br/>
+        → AI 工程师匹配度 = 50 + 15 + 20 = <strong style="color: var(--c-primary);">85</strong><br/>
         <br/>
-        <strong style="color: var(--c-text-1);">💡 没选偏好怎么办？</strong><br/>
-        基础分仍为 50，主要靠 AI 追问的 3 题回答来排序。
+        <strong style="color: var(--c-text-1);">💡 还没回答 AI 追问？</strong><br/>
+        基础分 50，所有方向平级；点右上"用 AI 追问缩小范围"3 题快速测出真实兴趣。
       </div>
 
       <div style="margin-top: 16px; text-align: center; font-size: 12px; color: var(--c-text-3);">
@@ -148,26 +188,95 @@
     `;
     lucide.createIcons();
 
-    // ===== 探索疲劳检测（行为触发：5 次未确认目标方向 → 横幅提示 AI 追问） =====
+    // 动态副标题（适配不同专业 / 不同 AI 追问状态）
+    (function renderSubtitle() {
+      const allDirs = AppData.directions;
+      const ranked = App.Util.getRankedDirections();
+      const answered = Object.keys(state.aiAnswers || {}).length;
+      const visitedIds = App.Util.getVisitedDirections();
+      const favs = App.Util.getFavoriteDirections().length;
+      const totalCount = allDirs.length;
+      const subEl = document.getElementById("map-subtitle");
+      // 顶部：基础描述（高亮专业名 + 方向数）
+      let html = `<span><strong style="color:${majorMeta.color};">${majorMeta.name}</strong> <strong>${totalCount}</strong> 个方向，按匹配度排序。点击卡片查看详情。</span>`;
+      // 实时状态条：3 个小 chip
+      const chips = [];
+      if (answered > 0) {
+        chips.push(`<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;background:#EEF2FF;color:#4338CA;border-radius:99px;font-size:12px;"><i data-lucide="check" style="width:12px;height:12px;"></i>已答 ${answered} 题</span>`);
+      } else {
+        chips.push(`<a href="04-ai-entry.html" style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;background:#FEF3C7;color:#92400E;border-radius:99px;font-size:12px;text-decoration:none;"><i data-lucide="sparkles" style="width:12px;height:12px;"></i>答 3 题缩小范围</a>`);
+      }
+      if (visitedIds.length > 0) {
+        chips.push(`<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;background:#F0FDF4;color:#15803D;border-radius:99px;font-size:12px;"><i data-lucide="eye" style="width:12px;height:12px;"></i>已浏览 ${visitedIds.length} 个</span>`);
+      }
+      if (favs > 0) {
+        chips.push(`<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;background:#FCE7F3;color:#9D174D;border-radius:99px;font-size:12px;"><i data-lucide="star" style="width:12px;height:12px;"></i>已收藏 ${favs}</span>`);
+      }
+      // 当前显示数（用于工具栏变化时更新）
+      const showCountElId = "map-show-count";
+      subEl.innerHTML = `${html} <span id="${showCountElId}" style="display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:8px;vertical-align:middle;">${chips.join(" ")}</span>`;
+      lucide.createIcons();
+    })();
+
+    // 暴露给工具栏：更新副标题的"显示 N / 总 M"
+    window.__updateMapShowCount = function (visible, total, modeLabel) {
+      const el = document.getElementById("map-show-count");
+      if (!el) return;
+      // 在 chip 之前插入显示数量（不破坏原有 chips）
+      let countChip = document.getElementById("map-count-chip");
+      const countHTML = `<span id="map-count-chip" style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;background:${majorMeta.color}15;color:${majorMeta.color};border:1px solid ${majorMeta.color}40;border-radius:99px;font-size:12px;font-weight:600;"><i data-lucide="filter" style="width:12px;height:12px;"></i>显示 ${visible} / ${total}${modeLabel ? ' · ' + modeLabel : ''}</span>`;
+      if (countChip) {
+        countChip.outerHTML = countHTML;
+      } else {
+        el.insertAdjacentHTML("afterbegin", countHTML);
+      }
+      lucide.createIcons();
+    };
+
+    // ===== 探索疲劳检测（按专业分桶：每个专业独立触发） =====
+    // 触发条件（满足任一）：
+    //   B. 当前专业已浏览 ≥ 3 个不同方向（"看了 3 个还没决定"）
+    //   C. 当前专业收藏 = 3（"已经选了 3 个候选，需要聚焦"）
+    // 冷却：1 分钟（demo 测试用，正式版可改为 24h）
     (function fatigueGuard() {
-      // 已确认方向 → 永不触发
-      if (state.confirmedDirection) return;
+      // 实时读最新 state
+      const liveState = App.Store.getAll();
+      if (liveState.confirmedDirection) return;
 
-      // 累加访问次数
-      let visitCount = App.Store.get("mapVisitCount") || 0;
-      visitCount++;
-      App.Store.set("mapVisitCount", visitCount);
-      App.Store.set("mapLastVisitTs", Date.now());
+      // 当前专业的访问次数 +1
+      App.Util.incrementMapVisitCount();
+      App.Store.set("mapLastVisitByMajor", (() => {
+        const s = App.Store.getAll();
+        const id = App.Util.getCurrentMajorId();
+        s.mapLastVisitByMajor = s.mapLastVisitByMajor || { cs: 0, finance: 0, design: 0 };
+        s.mapLastVisitByMajor[id] = Date.now();
+        return s.mapLastVisitByMajor;
+      })());
 
-      // 24h 冷却检查
-      const dismissedAt = App.Store.get("fatigueDismissedAt");
-      const within24h = dismissedAt && (Date.now() - Number(dismissedAt) < 24 * 60 * 60 * 1000);
+      // 1 分钟冷却（demo 测试用）
+      const COOLDOWN_MS = 60 * 1000;
+      const dismissedAt = App.Util.getFatigueDismissedAt();
+      const withinCooldown = dismissedAt && (Date.now() - Number(dismissedAt) < COOLDOWN_MS);
 
-      const triggered = visitCount >= 5 && !within24h;
-      const banner = document.getElementById("fatigue-banner"); // 提升到 IIFE 顶部，listener 闭包可访问
+      const visitedCount = App.Util.getVisitedDirections().length;
+      const favCount = App.Util.getFavoriteDirections().length;
+      const triggeredByExplored = visitedCount >= 3;
+      const triggeredByFavFull = favCount >= 3;
+      const triggered = (triggeredByExplored || triggeredByFavFull) && !withinCooldown;
+
+      const banner = document.getElementById("fatigue-banner");
 
       if (triggered) {
-        document.getElementById("fatigue-title").textContent = `你已浏览方向地图 ${visitCount} 次`;
+        let title, desc;
+        if (triggeredByFavFull) {
+          title = `你已经收藏了 ${favCount} 个方向，让 AI 帮你聚焦一个？`;
+          desc = "聚焦 1 个比泛看 5 个更有效";
+        } else {
+          title = `你已经看了 ${visitedCount} 个方向，还是没定下来？`;
+          desc = "AI 3 题能快速帮你缩小范围";
+        }
+        document.getElementById("fatigue-title").textContent = title;
+        document.getElementById("fatigue-desc").textContent = desc;
         banner.hidden = false;
         banner.style.display = "flex";
         lucide.createIcons();
@@ -176,14 +285,17 @@
       document.getElementById("fatigue-close").addEventListener("click", () => {
         banner.style.display = "none";
         banner.hidden = true;
-        App.Store.set("fatigueDismissedAt", Date.now());
-        App.UI.toast("24 小时内不再提醒", "info");
+        App.Util.setFatigueDismissedAt(Date.now());
+        App.UI.toast("1 分钟内不再提醒", "info");
       });
     })();
 
-    // 渲染方向卡片
+    // ============================================================
+    // 方向卡片渲染：响应式（搜索/排序/筛选）
+    // ============================================================
     const ranked = App.Util.getRankedDirections();
     const grid = document.getElementById("direction-grid");
+    const emptyState = document.getElementById("empty-state");
 
     // 方向插画 SVG（简化版 unDraw 风格）
     const illustrations = {
@@ -198,30 +310,145 @@
       ai: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="22" r="10" fill="#A855F7"/><circle cx="14" cy="14" r="3" fill="#A855F7" opacity="0.5"/><circle cx="34" cy="14" r="3" fill="#A855F7" opacity="0.5"/><circle cx="12" cy="28" r="2.5" fill="#A855F7" opacity="0.5"/><circle cx="36" cy="28" r="2.5" fill="#A855F7" opacity="0.5"/><circle cx="24" cy="38" r="3" fill="#A855F7" opacity="0.5"/><path d="M18 20L18 24M30 20L30 24M20 26c1.5 1.5 6.5 1.5 8 0" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>`
     };
 
-    ranked.forEach((d, i) => {
-      const card = document.createElement("a");
-      card.href = `06-direction-detail.html?id=${d.id}`;
-      card.className = "direction-card card-hover";
-      card.style.setProperty("--card-color", d.color);
-      card.style.setProperty("--card-tint", d.color + "20");
-      const matchClass = d.matchScore >= 75 ? "high" : d.matchScore >= 55 ? "mid" : "low";
-      const matchLabel = d.matchScore >= 75 ? "高度匹配" : d.matchScore >= 55 ? "较为匹配" : "可作备选";
-      card.innerHTML = `
-        <span class="match-badge ${matchClass}">${d.matchScore}% ${matchLabel}</span>
-        <div class="direction-illust" style="color:${d.color}">${illustrations[d.illustration] || illustrations.frontend}</div>
-        <h3 class="direction-name">${d.name}</h3>
-        <p class="direction-tagline">${d.tagline}</p>
-        <div class="direction-meta">
-          <span class="meta-item"><i data-lucide="briefcase"></i>${d.jobs.length} 个典型岗位</span>
-          <span class="meta-item"><i data-lucide="trending-up"></i>推荐 #${i + 1}</span>
-        </div>
-      `;
-      grid.appendChild(card);
-    });
-    lucide.createIcons();
+    // 工具栏状态
+    const toolbar = {
+      keyword: "",
+      sort: "match",      // match | viewed | favorited
+      filter: "all"       // all | unvisited | visited | favorited
+    };
 
-    // 保存排序结果到 store，便于后续页面使用
-    App.Store.set("rankedDirections", ranked.map(d => d.id));
+    function getVisitedSet() { return new Set(App.Util.getVisitedDirections()); }
+    function getFavSet() { return new Set(App.Util.getFavoriteDirections()); }
+
+    // 计算每个方向的浏览次数（同一方向可能多次浏览）+ 收藏状态
+    function enrich(d) {
+      const visited = getVisitedSet();
+      const favs = getFavSet();
+      return {
+        ...d,
+        isVisited: visited.has(d.id),
+        isFavorited: favs.has(d.id)
+      };
+    }
+
+    function applyFilterAndSort(list) {
+      let arr = list.map(enrich);
+      // 筛选
+      if (toolbar.filter === "visited") arr = arr.filter(d => d.isVisited);
+      else if (toolbar.filter === "unvisited") arr = arr.filter(d => !d.isVisited);
+      else if (toolbar.filter === "favorited") arr = arr.filter(d => d.isFavorited);
+      // 搜索
+      if (toolbar.keyword) {
+        const kw = toolbar.keyword.toLowerCase();
+        arr = arr.filter(d => d.name.toLowerCase().includes(kw) || (d.tagline || "").toLowerCase().includes(kw));
+      }
+      // 排序
+      if (toolbar.sort === "viewed") {
+        arr = arr.sort((a, b) => Number(b.isVisited) - Number(a.isVisited) || b.matchScore - a.matchScore);
+      } else if (toolbar.sort === "favorited") {
+        arr = arr.sort((a, b) => Number(b.isFavorited) - Number(a.isFavorited) || b.matchScore - a.matchScore);
+      } else {
+        arr = arr.sort((a, b) => b.matchScore - a.matchScore);
+      }
+      return arr;
+    }
+
+    function updatePillCounts() {
+      const all = ranked.map(enrich);
+      const visited = all.filter(d => d.isVisited).length;
+      const unvisited = all.length - visited;
+      const fav = all.filter(d => d.isFavorited).length;
+      const map = { all: all.length, visited, unvisited, favorited: fav };
+      Object.entries(map).forEach(([k, v]) => {
+        const el = document.querySelector(`[data-pill-count="${k}"]`);
+        if (el) el.textContent = v;
+      });
+    }
+
+    function renderGrid() {
+      const list = applyFilterAndSort(ranked);
+      grid.innerHTML = "";
+      // 副标题实时更新：显示 N / 总 M
+      if (window.__updateMapShowCount) {
+        const sortLabel = { match: "按匹配度", viewed: "按浏览", favorited: "按收藏" }[toolbar.sort] || "";
+        const filterLabel = { all: "", unvisited: "未浏览", visited: "已浏览", favorited: "已收藏" }[toolbar.filter] || "";
+        const mode = [filterLabel, sortLabel].filter(Boolean).join(" · ");
+        window.__updateMapShowCount(list.length, ranked.length, mode);
+      }
+      if (list.length === 0) {
+        emptyState.hidden = false;
+        lucide.createIcons();
+        return;
+      }
+      emptyState.hidden = true;
+      list.forEach((d, i) => {
+        const card = document.createElement("a");
+        card.href = `06-direction-detail.html?id=${d.id}`;
+        card.className = "direction-card card-hover" + (d.isFavorited ? " is-favorited" : "") + (d.isVisited ? " is-visited" : "");
+        card.style.setProperty("--card-color", d.color);
+        card.style.setProperty("--card-tint", d.color + "20");
+        const matchClass = d.matchScore >= 75 ? "high" : d.matchScore >= 55 ? "mid" : "low";
+        const matchLabel = d.matchScore >= 75 ? "高度匹配" : d.matchScore >= 55 ? "较为匹配" : "可作备选";
+        const visitedBadge = d.isVisited ? `<span class="visited-badge" title="已浏览"><i data-lucide="check-circle-2"></i>已浏览</span>` : "";
+        const favBadge = d.isFavorited ? `<span class="fav-badge" title="已收藏"><i data-lucide="star"></i>已收藏</span>` : "";
+        card.innerHTML = `
+          <div class="badges-row">
+            <span class="match-badge ${matchClass}">${d.matchScore}% ${matchLabel}</span>
+            <div class="state-badges">${visitedBadge}${favBadge}</div>
+          </div>
+          <div class="direction-illust" style="color:${d.color}">${illustrations[d.illustration] || illustrations.frontend}</div>
+          <h3 class="direction-name">${d.name}</h3>
+          <p class="direction-tagline">${d.tagline}</p>
+          <div class="direction-meta">
+            <span class="meta-item"><i data-lucide="briefcase"></i>${d.jobs.length} 个典型岗位</span>
+            <span class="meta-item"><i data-lucide="trending-up"></i>推荐 #${i + 1}</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    // 首次渲染
+    updatePillCounts();
+    renderGrid();
+
+    // 保存排序结果到 store，便于后续页面使用（按当前 sort 顺序）
+    App.Store.set("rankedDirections", applyFilterAndSort(ranked).map(d => d.id));
+
+    // 工具栏事件
+    const searchInput = document.getElementById("search-input");
+    const searchClear = document.getElementById("search-clear");
+    searchInput.addEventListener("input", () => {
+      toolbar.keyword = searchInput.value.trim();
+      searchClear.hidden = !toolbar.keyword;
+      renderGrid();
+    });
+    searchClear.addEventListener("click", () => {
+      searchInput.value = "";
+      toolbar.keyword = "";
+      searchClear.hidden = true;
+      renderGrid();
+      searchInput.focus();
+    });
+
+    document.querySelectorAll(".seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+        toolbar.sort = btn.dataset.sort;
+        renderGrid();
+      });
+    });
+
+    document.querySelectorAll(".filter-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("is-active"));
+        pill.classList.add("is-active");
+        toolbar.filter = pill.dataset.filter;
+        renderGrid();
+      });
+    });
 
     // 弹窗逻辑
     const infoModal = document.getElementById("info-modal");
@@ -237,11 +464,11 @@
     document.getElementById("modal-close").addEventListener("click", closeModal);
     infoModal.addEventListener("click", (e) => { if (e.target === infoModal) closeModal(); });
 
-    // 收藏数徽章
+    // 收藏数徽章（按当前专业分桶）
     const favCountEl = document.getElementById("fav-count");
-    const favs = state.favoriteDirections || [];
-    if (favs.length > 0) {
-      favCountEl.textContent = favs.length;
+    const curFavs = App.Util.getFavoriteDirections();
+    if (curFavs.length > 0) {
+      favCountEl.textContent = curFavs.length;
       favCountEl.hidden = false;
     }
   </script>

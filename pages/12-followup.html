@@ -123,9 +123,9 @@
     const doneActions = state.doneActions || {};
     document.getElementById("summary-actions").textContent = Object.keys(doneActions).length;
 
-    // 收藏数徽章
+    // 收藏数徽章（按当前专业分桶）
     const favCountEl = document.getElementById("fav-count");
-    const favs = state.favoriteDirections || [];
+    const favs = App.Util.getFavoriteDirections();
     if (favs.length > 0) {
       favCountEl.textContent = favs.length;
       favCountEl.hidden = false;

@@ -63,7 +63,7 @@
       </div>
       <h3>还没有收藏的方向</h3>
       <p>在方向地图或方向详情页，点击右上角的"收藏"按钮<br/>把感兴趣的方向加入清单，方便对比和后续查看</p>
-      <a href="03-map.html" class="btn btn-primary">
+      <a href="03-map.html" class="btn btn-secondary">
         <i data-lucide="map"></i>
         去方向地图看看
       </a>
@@ -99,18 +99,18 @@
     };
 
     function render() {
-      const state = App.Store.getAll();
-      const favIds = state.favoriteDirections || [];
+      // 按专业分桶：只显示当前专业下的收藏
+      const favIds = App.Util.getFavoriteDirections();
       const ranked = App.Util.getRankedDirections();
-      const favs = favIds
+      const activeFavs = favIds
         .map(id => ranked.find(d => d.id === id))
         .filter(Boolean);
 
-      subtitle.textContent = favs.length === 0
+      subtitle.textContent = activeFavs.length === 0
         ? "清单为空"
-        : `已收藏 ${favs.length} 个方向${favs.length >= 2 ? " · 勾选后可对比" : ""}`;
+        : `已收藏 ${activeFavs.length} 个方向${activeFavs.length >= 2 ? " · 勾选后可对比" : ""}`;
 
-      if (favs.length === 0) {
+      if (activeFavs.length === 0) {
         emptyEl.hidden = false;
         toolbar.hidden = true;
         favListEl.innerHTML = "";
@@ -119,22 +119,30 @@
       emptyEl.hidden = true;
       toolbar.hidden = false;
 
-      // 渲染收藏卡片
-      favListEl.innerHTML = "";
-      favs.forEach((d, i) => {
-        const card = document.createElement("div");
-        card.className = "fav-item";
-        card.dataset.id = d.id;
-        const matchClass = d.matchScore >= 75 ? "high" : d.matchScore >= 55 ? "mid" : "low";
-        const matchLabel = d.matchScore >= 75 ? "高度匹配" : d.matchScore >= 55 ? "较为匹配" : "可作备选";
-        card.innerHTML = `
+      // 渲染收藏卡片（按当前专业）
+      let html = "";
+      activeFavs.forEach((d, i) => {
+        html += renderFavCard(d, i);
+      });
+      favListEl.innerHTML = html;
+      lucide.createIcons();
+
+      // 复选框联动
+      attachCompareHandlers();
+    }
+
+    function renderFavCard(d, i) {
+      const matchClass = d.matchScore >= 75 ? "high" : d.matchScore >= 55 ? "mid" : "low";
+      const matchLabel = d.matchScore >= 75 ? "高度匹配" : d.matchScore >= 55 ? "较为匹配" : "可作备选";
+      return `
+        <div class="fav-item" data-id="${d.id}">
           <label class="fav-checkbox">
             <input type="checkbox" class="compare-cb" value="${d.id}">
             <span class="cb-mark"></span>
           </label>
           <div class="fav-illust" style="background: ${d.color}15; color: ${d.color};">${illustrations[d.illustration] || illustrations.frontend}</div>
           <div class="fav-content">
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
               <h3 class="fav-name">${d.name}</h3>
               <span class="match-badge ${matchClass}" style="position: static;">${d.matchScore}% ${matchLabel}</span>
             </div>
@@ -145,67 +153,80 @@
             </div>
           </div>
           <div class="fav-actions">
-            <a href="06-direction-detail.html?id=${d.id}" class="btn btn-secondary btn-sm">
+            <a href="06-direction-detail.html?id=${d.id}" class="btn btn-secondary btn-sm" title="查看详情">
               <i data-lucide="eye"></i>
-              查看详情
             </a>
-            <button class="btn btn-ghost btn-sm remove-btn" data-id="${d.id}">
+            <button class="btn btn-ghost btn-sm fav-remove" data-id="${d.id}" title="移除收藏">
               <i data-lucide="trash-2"></i>
-              移除
             </button>
           </div>
-        `;
-        favListEl.appendChild(card);
-      });
+        </div>
+      `;
+    }
 
-      // 绑定事件
+    function attachCompareHandlers() {
+      // 复选框变化
       document.querySelectorAll(".compare-cb").forEach(cb => {
-        cb.addEventListener("change", updateCompareBtn);
+        cb.addEventListener("change", updateCompareCount);
       });
-      document.querySelectorAll(".remove-btn").forEach(btn => {
+      // 移除按钮（按专业分桶）
+      document.querySelectorAll(".fav-remove").forEach(btn => {
         btn.addEventListener("click", () => {
           const id = btn.dataset.id;
-          const list = App.Store.get("favoriteDirections") || [];
+          const list = App.Util.getFavoriteDirections();
           const idx = list.indexOf(id);
           if (idx >= 0) {
             list.splice(idx, 1);
-            App.Store.set("favoriteDirections", list);
-            App.UI.toast("已从收藏移除", "info");
+            App.Util.setFavorites(list);
+            App.UI.toast("已移除收藏", "info");
             render();
+            updateSelectBtnState();
           }
         });
       });
-      lucide.createIcons();
     }
 
-    function updateCompareBtn() {
-      const sel = document.querySelectorAll(".compare-cb:checked");
-      const n = sel.length;
-      compareCount.textContent = n;
-      compareBtn.disabled = n < 2 || n > 3;
-      if (n === 1) {
-        compareBtn.querySelector("span").textContent = "至少选 2 个";
-      } else if (n > 3) {
-        compareBtn.querySelector("span").textContent = " 最多 3 个";
-      } else {
-        compareBtn.querySelector("span").textContent = n;
-      }
+    function updateCompareCount() {
+      const cbs = document.querySelectorAll(".compare-cb:checked");
+      compareCount.textContent = cbs.length;
+      compareBtn.disabled = cbs.length < 2;
+      updateSelectBtnState();
     }
 
-    // 全选 / 清空
+    // 顶部按钮的智能禁用：当前可勾选数 < 1 时禁用
+    function updateSelectBtnState() {
+      const enabledCbs = document.querySelectorAll(".compare-cb:not(:disabled)").length;
+      const checkedCbs = document.querySelectorAll(".compare-cb:checked").length;
+      const selectAll = document.getElementById("select-all");
+      const selectNone = document.getElementById("select-none");
+      if (selectAll) selectAll.disabled = enabledCbs === 0;
+      if (selectNone) selectNone.disabled = checkedCbs === 0;
+    }
+
+    // 全选（最多选 3 个）
     document.getElementById("select-all").addEventListener("click", () => {
-      const cbs = Array.from(document.querySelectorAll(".compare-cb"));
-      // 只选前 3 个
+      const cbs = Array.from(document.querySelectorAll(".compare-cb:not(:disabled)"));
+      if (cbs.length === 0) return;
       cbs.slice(0, 3).forEach(cb => cb.checked = true);
       if (cbs.length > 3) {
         cbs.slice(3).forEach(cb => cb.checked = false);
-        App.UI.toast("最多选 3 个方向进行对比", "info");
+        App.UI.toast(`已选前 3 个进行对比（最多 3 个）`, "info");
+      } else {
+        App.UI.toast(`已全选 ${cbs.length} 个`, "success");
       }
-      updateCompareBtn();
+      updateCompareCount();
     });
+
+    // 清空选择
     document.getElementById("select-none").addEventListener("click", () => {
-      document.querySelectorAll(".compare-cb").forEach(cb => cb.checked = false);
-      updateCompareBtn();
+      const cbs = Array.from(document.querySelectorAll(".compare-cb:checked"));
+      if (cbs.length === 0) {
+        App.UI.toast("当前没有选中的方向", "info");
+        return;
+      }
+      cbs.forEach(cb => cb.checked = false);
+      updateCompareCount();
+      App.UI.toast("已清空选择", "info");
     });
 
     // 对比按钮
@@ -213,10 +234,13 @@
       const sel = Array.from(document.querySelectorAll(".compare-cb:checked")).map(cb => cb.value);
       if (sel.length >= 2 && sel.length <= 3) {
         window.location.href = `14-compare.html?ids=${sel.join(",")}`;
+      } else if (sel.length < 2) {
+        App.UI.toast("至少选 2 个方向进行对比", "info");
       }
     });
 
     render();
+    updateSelectBtnState();
   </script>
 </body>
 </html>

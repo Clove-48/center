@@ -50,6 +50,47 @@
     </a>
   </div>
 
+  <!-- A 场景：详情页停留 30s 提示 AI 追问 -->
+  <div id="hesitation-bar" hidden style="position:fixed; left:50%; transform:translateX(-50%); bottom:24px; z-index:99; display:none; align-items:center; gap:14px; padding:12px 18px; background:linear-gradient(90deg,#F5F3FF 0%,#FAF5FF 100%); border:1px solid #DDD6FE; border-radius:99px; box-shadow: 0 8px 24px rgba(124,58,237,.18); max-width: calc(100vw - 48px);">
+    <div style="width:32px; height:32px; background:#EDE9FE; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#7C3AED; flex-shrink:0;">
+      <i data-lucide="lightbulb" style="width:16px;height:16px;"></i>
+    </div>
+    <div style="font-size:13px; color:#5B21B6; line-height:1.4;">
+      <strong>在这个方向上停留了一会？</strong><br/>
+      <span style="color:#6D28D9;">用 AI 3 题判断它是不是真的适合你</span>
+    </div>
+    <a href="04-ai-entry.html" class="btn btn-sm" style="background:#7C3AED; color:white; box-shadow: 0 2px 8px rgba(124,58,237,.30); flex-shrink:0;">
+      <i data-lucide="sparkles"></i>
+      试试 AI
+    </a>
+    <button type="button" id="hesitation-close" aria-label="关闭" style="background:transparent; border:none; color:#7C3AED; cursor:pointer; padding:4px; border-radius:6px;">
+      <i data-lucide="x" style="width:16px;height:16px;"></i>
+    </button>
+  </div>
+
+  <!-- C 场景：收藏满 3 个方向时弹窗 -->
+  <div class="modal-mask" id="fav-full-modal" hidden>
+    <div class="modal-card" style="max-width: 420px; text-align: center;">
+      <div style="width:64px; height:64px; margin:0 auto 16px; background:linear-gradient(135deg,#FEF3C7,#FDE68A); border-radius:20px; display:flex; align-items:center; justify-content:center; color:#B45309;">
+        <i data-lucide="star" style="width:32px;height:32px; fill:currentColor;"></i>
+      </div>
+      <h3 style="font-size:20px; margin-bottom:8px;">收藏已满 3 个 🎉</h3>
+      <p style="color:var(--c-text-2); margin-bottom:8px; line-height:1.6;">
+        你的收藏夹里已经有 3 个方向了，<br/>建议聚焦 2-3 个便于对比决策。
+      </p>
+      <p style="color:var(--c-text-2); margin-bottom:24px; font-size:13px;">
+        要不要用 AI 帮你从 3 个里选 1 个？
+      </p>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-secondary" id="fav-full-cancel">稍后</button>
+        <a href="13-favorites.html?ai=1" class="btn btn-warm" id="fav-full-ai">
+          <i data-lucide="sparkles"></i>
+          AI 帮我选
+        </a>
+      </div>
+    </div>
+  </div>
+
   <script src="../js/data.js"></script>
   <script src="../js/data/cs.js"></script>
   <script src="../js/data/finance.js"></script>
@@ -67,49 +108,62 @@
       document.getElementById("dir-name").textContent = dir.name;
       document.getElementById("dir-tagline").textContent = dir.tagline;
 
-      // 收藏按钮状态
-      const state = App.Store.getAll();
-      const favs = state.favoriteDirections || [];
+      // 收藏按钮状态（按专业分桶）
       const favBtn = document.getElementById("fav-btn");
       const favText = document.getElementById("fav-text");
       function renderFav() {
-        const isFav = (App.Store.get("favoriteDirections") || []).includes(dir.id);
+        const isFav = App.Util.isFavorited(dir.id);
         favBtn.classList.toggle("is-active", isFav);
         favText.textContent = isFav ? "已收藏" : "收藏";
-        // 不再操作 <i> 元素（lucide 会把 <i> 替换为 <svg>，querySelector 会返回 null）
-        // 改用 class 切换来表达状态，CSS 已处理 .is-active 样式
       }
       favBtn.addEventListener("click", () => {
-        const list = App.Store.get("favoriteDirections") || [];
-        const idx = list.indexOf(dir.id);
-        if (idx >= 0) {
-          list.splice(idx, 1);
+        // 已收藏 → 直接取消
+        if (App.Util.isFavorited(dir.id)) {
+          const result = App.Util.toggleFavorite(dir.id);
           App.UI.toast("已取消收藏", "info");
-        } else {
-          if (list.length >= 3) {
-            App.UI.toast("最多收藏 3 个方向，请先取消其他", "info");
-            return;
-          }
-          list.push(dir.id);
-          App.UI.toast("已收藏到目标方向", "success");
+          renderFav();
+          updateListBadge(result.count);
+          lucide.createIcons();
+          return;
         }
-        App.Store.set("favoriteDirections", list);
+        // 未收藏 → 检查当前专业收藏数
+        const curFavs = App.Util.getFavoriteDirections();
+        if (curFavs.length >= 3) {
+          // C 场景：当前专业收藏满 3 个
+          const modal = document.getElementById("fav-full-modal");
+          modal.hidden = false;
+          requestAnimationFrame(() => modal.classList.add("is-visible"));
+          lucide.createIcons();
+          return;
+        }
+        const result = App.Util.toggleFavorite(dir.id);
+        App.UI.toast("已收藏到目标方向", "success");
         renderFav();
-        // 同步徽章
+        updateListBadge(result.count);
+        lucide.createIcons();
+      });
+
+      function updateListBadge(n) {
         const listCountEl = document.getElementById("fav-list-count");
-        if (list.length > 0) {
-          listCountEl.textContent = list.length;
+        if (n > 0) {
+          listCountEl.textContent = n;
           listCountEl.hidden = false;
         } else {
           listCountEl.hidden = true;
         }
-        lucide.createIcons();
+      }
+
+      // 收藏满 3 弹窗：稍后按钮
+      document.getElementById("fav-full-cancel").addEventListener("click", () => {
+        const modal = document.getElementById("fav-full-modal");
+        modal.classList.remove("is-visible");
+        setTimeout(() => { modal.hidden = true; }, 200);
       });
       renderFav();
 
       // 收藏清单徽章（首次渲染）
       const listCountEl = document.getElementById("fav-list-count");
-      const curFavs = App.Store.get("favoriteDirections") || [];
+      const curFavs = App.Util.getFavoriteDirections();
       if (curFavs.length > 0) {
         listCountEl.textContent = curFavs.length;
         listCountEl.hidden = false;
@@ -162,6 +216,33 @@
         section.appendChild(jobCard);
       });
       lucide.createIcons();
+
+      // 累加"已浏览的不同方向"（按专业分桶）
+      App.Util.markVisited(dir.id);
+
+      // A 场景：详情页停留 30s → 底部固定条提示 AI 追问
+      (function hesitationTimer() {
+        const HESITATION_KEY = "hesitationBarDismissedAt";
+        const dismissedAt = App.Store.get(HESITATION_KEY);
+        const within24h = dismissedAt && (Date.now() - Number(dismissedAt) < 24 * 60 * 60 * 1000);
+        if (within24h) return;
+
+        setTimeout(() => {
+          const bar = document.getElementById("hesitation-bar");
+          if (!bar) return;
+          bar.hidden = false;
+          bar.style.display = "flex";
+          lucide.createIcons();
+        }, 30000);
+
+        document.getElementById("hesitation-close").addEventListener("click", () => {
+          const bar = document.getElementById("hesitation-bar");
+          bar.style.display = "none";
+          bar.hidden = true;
+          App.Store.set(HESITATION_KEY, Date.now());
+          App.UI.toast("24 小时内不再提醒", "info");
+        });
+      })();
     }
   </script>
 </body>

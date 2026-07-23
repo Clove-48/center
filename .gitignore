@@ -1,0 +1,10 @@
+# 边界用例（不推送到 GitHub）
+edge-cases/
+
+# 痛点方案文档（不推送到 GitHub）
+大学生求职方向痛点解决方案.md
+
+# 日志文件
+*.log
+server-err.log
+server-out.log
