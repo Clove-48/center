@@ -164,9 +164,9 @@
       const within24h = dismissedAt && (Date.now() - Number(dismissedAt) < 24 * 60 * 60 * 1000);
 
       const triggered = visitCount >= 5 && !within24h;
+      const banner = document.getElementById("fatigue-banner"); // 提升到 IIFE 顶部，listener 闭包可访问
 
       if (triggered) {
-        const banner = document.getElementById("fatigue-banner");
         document.getElementById("fatigue-title").textContent = `你已浏览方向地图 ${visitCount} 次`;
         banner.hidden = false;
         banner.style.display = "flex";
