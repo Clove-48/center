@@ -298,6 +298,27 @@
     },
     setFavorites(list) {
       setMajorBucket("favoriteByMajor", Array.isArray(list) ? list.slice() : []);
+    },
+
+    // ===== 清空所有"行为数据"（保留基础信息：school/major/grade/currentStep/aiAnswers） =====
+    // 用于"新会话"开始——清空浏览/收藏/访问次数/疲劳冷却/犹豫条
+    // 让研发每次从首页进入都能从干净状态演示 AI 主动询问
+    clearBehaviorData() {
+      const state = Store._read();
+      delete state.visitedByMajor;       // 浏览过的方向（按专业）
+      delete state.favoriteByMajor;      // 收藏（按专业）
+      delete state.mapVisitByMajor;      // 访问地图次数（按专业）
+      delete state.fatigueDismissedByMajor; // 疲劳横幅关闭时间
+      delete state.hesitationBarDismissedAt; // 详情页犹豫条关闭时间
+      delete state.confirmedDirection;   // 已确认方向（让疲劳机制重新生效）
+      delete state.visitedDirections;    // 旧版兼容
+      delete state.favoriteDirections;   // 旧版兼容
+      delete state.mapVisitCount;        // 旧版
+      delete state.mapLastVisitByMajor;  // 最后访问时间
+      delete state.mapLastVisitTs;       // 旧版
+      delete state.fatigueDismissedAt;   // 旧版
+      delete state.lastStepBeforeClear;  // 清空前的步骤（用于演示恢复）
+      Store._write(state);
     }
   };
 

@@ -92,6 +92,23 @@
   <script>
     // 启动页：进度条第 1 段激活
     App.UI.renderProgress(1);
+
+    // 每次从首页进入 demo：自动清空"行为数据"（浏览/收藏/访问次数/疲劳冷却/犹豫条）
+    // 保留基础信息（学校/专业/年级/AI 回答），方便研发每次从首页进入都从干净状态演示
+    (function freshSession() {
+      const params = new URLSearchParams(window.location.search);
+      const force = params.get("fresh") === "1";
+      if (force || !sessionStorage.getItem("demo_session_active")) {
+        App.Util.clearBehaviorData();
+        sessionStorage.setItem("demo_session_active", "1");
+        if (force) {
+          // 强制清空（带 fresh=1）→ 提示后清理 URL
+          App.UI.toast("已重置浏览/收藏记录，开始新一轮", "info");
+          const cleanUrl = window.location.pathname;
+          window.history.replaceState({}, "", cleanUrl);
+        }
+      }
+    })();
   </script>
 </body>
 </html>
