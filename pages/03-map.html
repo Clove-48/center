@@ -46,6 +46,24 @@
       </div>
     </div>
 
+    <!-- 探索疲劳横幅（行为触发：5 次未确认 → 提示 AI 追问） -->
+    <div id="fatigue-banner" hidden style="display:none; align-items:center; gap:14px; padding:14px 20px; margin: 0 0 20px; background:linear-gradient(90deg,#FEF3C7 0%,#FED7AA 100%); border:1px solid #FCD34D; border-radius:14px; box-shadow: 0 4px 12px rgba(245,158,11,.10);">
+      <div style="width:40px; height:40px; background:rgba(245,158,11,.20); border-radius:12px; display:flex; align-items:center; justify-content:center; color:#B45309; flex-shrink:0;">
+        <i data-lucide="compass" style="width:22px;height:22px;"></i>
+      </div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-weight:600; color:#92400E; font-size:14px;" id="fatigue-title">你已浏览多次方向地图</div>
+        <div style="color:#B45309; font-size:12.5px; margin-top:2px;">需要 AI 追问帮你缩小范围吗？</div>
+      </div>
+      <a href="04-ai-entry.html" class="btn btn-warm btn-sm" id="fatigue-cta" style="background:#F59E0B; color:white; box-shadow: 0 2px 8px rgba(245,158,11,.30);">
+        <i data-lucide="sparkles"></i>
+        试试 AI 追问
+      </a>
+      <button type="button" id="fatigue-close" aria-label="关闭" style="background:transparent; border:none; color:#92400E; cursor:pointer; padding:4px; border-radius:6px;">
+        <i data-lucide="x" style="width:18px;height:18px;"></i>
+      </button>
+    </div>
+
     <!-- 方向卡片网格 -->
     <div class="direction-grid" id="direction-grid">
       <!-- 动态生成 -->
@@ -104,12 +122,19 @@
   </div>
 
   <script src="../js/data.js"></script>
+  <script src="../js/data/cs.js"></script>
+  <script src="../js/data/finance.js"></script>
+  <script src="../js/data/design.js"></script>
   <script src="../js/main.js"></script>
   <script>
     App.UI.renderProgress(3);
 
-    // 用户画像摘要（学校 + 年级，不展示兴趣方向）
+    // 根据用户专业切换数据模板
     const state = App.Store.getAll();
+    if (state.major) AppData.setMajor(state.major);
+    const majorMeta = AppData.getCurrentMajorMeta();
+
+    // 用户画像摘要（学校 · 年级 · 专业）
     const summary = document.getElementById("profile-summary");
     summary.innerHTML = `
       <i data-lucide="school"></i>
@@ -117,8 +142,44 @@
       <span style="opacity:.4;">·</span>
       <i data-lucide="graduation-cap"></i>
       <span>${state.grade || "未设置年级"}</span>
+      <span style="opacity:.4;">·</span>
+      <i data-lucide="${majorMeta.icon}"></i>
+      <span style="color:${majorMeta.color}; font-weight:600;">${majorMeta.name}</span>
     `;
     lucide.createIcons();
+
+    // ===== 探索疲劳检测（行为触发：5 次未确认目标方向 → 横幅提示 AI 追问） =====
+    (function fatigueGuard() {
+      // 已确认方向 → 永不触发
+      if (state.confirmedDirection) return;
+
+      // 累加访问次数
+      let visitCount = App.Store.get("mapVisitCount") || 0;
+      visitCount++;
+      App.Store.set("mapVisitCount", visitCount);
+      App.Store.set("mapLastVisitTs", Date.now());
+
+      // 24h 冷却检查
+      const dismissedAt = App.Store.get("fatigueDismissedAt");
+      const within24h = dismissedAt && (Date.now() - Number(dismissedAt) < 24 * 60 * 60 * 1000);
+
+      const triggered = visitCount >= 5 && !within24h;
+
+      if (triggered) {
+        const banner = document.getElementById("fatigue-banner");
+        document.getElementById("fatigue-title").textContent = `你已浏览方向地图 ${visitCount} 次`;
+        banner.hidden = false;
+        banner.style.display = "flex";
+        lucide.createIcons();
+      }
+
+      document.getElementById("fatigue-close").addEventListener("click", () => {
+        banner.style.display = "none";
+        banner.hidden = true;
+        App.Store.set("fatigueDismissedAt", Date.now());
+        App.UI.toast("24 小时内不再提醒", "info");
+      });
+    })();
 
     // 渲染方向卡片
     const ranked = App.Util.getRankedDirections();

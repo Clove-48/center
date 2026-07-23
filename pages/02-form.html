@@ -83,10 +83,13 @@
           <label class="form-label" for="major">
             <i data-lucide="book-open" style="width:16px;height:16px;vertical-align:-2px;color:var(--c-primary);"></i>
             专业
+            <span style="color:var(--c-text-3); font-weight:400; font-size:13px;">（必填）</span>
           </label>
-          <div class="form-hint">本 Demo 限定为计算机类，演示场景固定</div>
-          <select id="major" class="form-control" disabled>
+          <div class="form-hint">不同专业对应不同方向池（CS/金融/设计）</div>
+          <select id="major" class="form-control">
             <option value="计算机类">计算机类</option>
+            <option value="金融类">金融类</option>
+            <option value="设计类">设计类</option>
           </select>
         </div>
 
@@ -119,6 +122,9 @@
   </div>
 
   <script src="../js/data.js"></script>
+  <script src="../js/data/cs.js"></script>
+  <script src="../js/data/finance.js"></script>
+  <script src="../js/data/design.js"></script>
   <script src="../js/main.js"></script>
   <script>
     // 渲染进度条
@@ -128,6 +134,7 @@
     const schoolList = document.getElementById("school-list");
     const schoolWrap = document.getElementById("school-wrap");
     const schoolClear = document.getElementById("school-clear");
+    const majorSelect = document.getElementById("major");
     const submitBtn = document.getElementById("submit-btn");
     const refillBanner = document.getElementById("refill-banner");
     const refillClear = document.getElementById("refill-clear");
@@ -141,16 +148,24 @@
 
     // 2. 从 localStorage 回填
     const saved = App.Store.getAll();
-    const hasSaved = !!(saved.school || saved.grade);
+    const hasSaved = !!(saved.school || saved.grade || saved.major);
     if (saved.school) {
       schoolInput.value = saved.school;
       schoolWrap.classList.add("has-value");
+    }
+    if (saved.major && [...majorSelect.options].some(o => o.value === saved.major)) {
+      majorSelect.value = saved.major;
     }
     if (saved.grade) {
       const card = document.querySelector(`[data-radio-group="grade"] [data-value="${saved.grade}"]`);
       if (card) card.classList.add("is-active");
     }
     if (hasSaved) refillBanner.classList.add("is-visible");
+
+    // 加载回填对应专业的模板
+    if (saved.major) {
+      AppData.setMajor(saved.major);
+    }
 
     lucide.createIcons();
     validate();
@@ -176,28 +191,39 @@
       validate();
     });
 
-    // 5. 清空回填
+    // 5. 专业切换 → 立即同步模板（演示用，不影响提交）
+    majorSelect.addEventListener("change", () => {
+      AppData.setMajor(majorSelect.value);
+      const meta = AppData.getCurrentMajorMeta();
+      App.UI.toast(`已切换到 ${meta.name}，将看到对应方向池`, "info");
+      validate();
+    });
+
+    // 6. 清空回填
     refillClear.addEventListener("click", () => {
       App.Store.setMany({ school: "", major: "", grade: "" });
       schoolInput.value = "";
+      majorSelect.value = "计算机类";
       document.querySelectorAll('[data-radio-group="grade"] .radio-card').forEach((el) => el.classList.remove("is-active"));
       refillBanner.classList.remove("is-visible");
       schoolWrap.classList.remove("has-value");
+      AppData.setMajor("计算机类");
       validate();
       App.UI.toast("已清空，请重新填写", "info");
     });
 
-    // 6. 校验：学校 + 年级都必填（学校虽标 required，但 datalist 允许任意值，所以手动校验）
+    // 7. 校验：学校 + 年级都必填
     function validate() {
       const gradeEl = document.querySelector('[data-radio-group="grade"] .radio-card.is-active');
       const schoolOk = schoolInput.value.trim().length > 0;
       submitBtn.disabled = !(schoolOk && gradeEl);
     }
 
-    // 7. 提交
+    // 8. 提交
     document.getElementById("profile-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const school = schoolInput.value.trim();
+      const major = majorSelect.value;
       const gradeEl = document.querySelector('[data-radio-group="grade"] .radio-card.is-active');
       if (!school) {
         App.UI.toast("请输入学校", "info");
@@ -209,9 +235,10 @@
         return;
       }
       const grade = gradeEl.dataset.value;
+      AppData.setMajor(major);
       App.Store.setMany({
         school: school,
-        major: "计算机类",
+        major: major,
         grade: grade,
         currentStep: 2
       });
